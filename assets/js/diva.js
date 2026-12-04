@@ -266,6 +266,9 @@
     let recSeconds = 0;
     let recChunks = [];
     let recCancelled = false;
+    let recDevice = "";
+    let meterCtx = null;
+    let meterRaf = 0;
 
     const webOn = () => FM.prefs.divaWebSearch;
     const voiceOn = () => FM.prefs.divaVoiceReplies;
@@ -308,7 +311,8 @@
           <div class="diva-rec" id="diva-rec" hidden>
             <span class="diva-rec-dot" aria-hidden="true"></span>
             <span id="diva-rec-time">0:00</span>
-            <span class="diva-rec-hint">Listening… speak in any supported language</span>
+            <span class="diva-rec-meter" aria-hidden="true"><i id="diva-rec-level"></i></span>
+            <span class="diva-rec-hint" id="diva-rec-hint">Listening… speak in any supported language</span>
             <button type="button" class="btn btn--ghost btn--sm" id="diva-rec-cancel">Cancel</button>
             <button type="button" class="btn btn--sm" id="diva-rec-stop">${icon("check")} Done</button>
           </div>
@@ -632,10 +636,44 @@
       recTimer = null;
       recBar.hidden = true;
       micBtn.classList.remove("is-rec");
+      stopMeter();
       if (recStream) {
         recStream.getTracks().forEach((t) => t.stop());
         recStream = null;
       }
+    }
+    /* Live input level so a silent or wrong microphone is visible while recording. */
+    function startMeter(stream) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      try {
+        meterCtx = new Ctx();
+        const an = meterCtx.createAnalyser();
+        an.fftSize = 1024;
+        meterCtx.createMediaStreamSource(stream).connect(an);
+        const buf = new Float32Array(an.fftSize);
+        const bar = $("#diva-rec-level", el);
+        const tick = () => {
+          an.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          bar.style.width = Math.min(100, Math.round(Math.sqrt(sum / buf.length) * 400)) + "%";
+          meterRaf = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (e) {
+        meterCtx = null;
+      }
+    }
+    function stopMeter() {
+      cancelAnimationFrame(meterRaf);
+      meterRaf = 0;
+      if (meterCtx) {
+        meterCtx.close().catch(() => {});
+        meterCtx = null;
+      }
+      const bar = $("#diva-rec-level", el);
+      if (bar) bar.style.width = "0%";
     }
     async function startRecording() {
       if (!configured) {
@@ -659,6 +697,12 @@
       }
       recChunks = [];
       recCancelled = false;
+      const track = recStream.getAudioTracks()[0];
+      recDevice = track && track.label ? track.label : "";
+      $("#diva-rec-hint", el).textContent = recDevice
+        ? `Listening via ${recDevice} — speak in any supported language`
+        : "Listening… speak in any supported language";
+      startMeter(recStream);
       const mime = pickMime();
       recorder = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
       recorder.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
@@ -677,7 +721,7 @@
           return;
         }
         if (stats && stats.rms < 0.008) {
-          noSpeech("The microphone recorded silence. Check the input device in your system sound settings, then speak closer to the mic.");
+          noSpeech(`The microphone${recDevice ? " “" + recDevice + "”" : ""} recorded silence. Check the input device in your system sound settings, then speak closer to the mic.`);
           return;
         }
         await transcribe(blob);
