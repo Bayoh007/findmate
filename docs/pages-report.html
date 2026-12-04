@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FindMate — Screen Catalogue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy: #101F32;
+    --ink: #182638;
+    --teal: #087F9B;
+    --teal-deep: #06657B;
+    --ice: #E9F5F7;
+    --cloud: #F8FAFC;
+    --line: #DFE8EE;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: #e8eef2;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet {
+    position: relative;
+    width: 210mm;
+    height: 296mm;
+    padding: 12mm 14mm 10mm;
+    background: #fff;
+    margin: 10mm auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(16, 31, 50, 0.16);
+  }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2.4mm;
+    background: linear-gradient(90deg, var(--teal), #35b6c9 55%, #8fd7de);
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 2mm;
+  }
+  .brand {
+    display: flex;
+    gap: 2.4mm;
+    align-items: center;
+    font-weight: 800;
+    font-size: 13pt;
+    letter-spacing: -0.02em;
+    color: var(--navy);
+  }
+  .mark {
+    width: 8mm;
+    height: 8mm;
+    border-radius: 2.4mm;
+    background: var(--ice);
+    display: grid;
+    place-items: center;
+    color: var(--teal);
+  }
+  .mark svg { width: 4.6mm; height: 4.6mm; }
+  .doc {
+    font-size: 7.5pt;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .doc strong { color: var(--navy); }
+  .title {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6mm;
+    margin: 8mm 0 5mm;
+  }
+  .eyebrow {
+    margin: 0 0 2mm;
+    color: var(--teal);
+    font-size: 7.5pt;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0;
+    font-size: 25pt;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    color: var(--navy);
+  }
+  .route {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 8pt;
+    color: var(--teal-deep);
+    background: var(--ice);
+    border: 1px solid #cfe6ec;
+    padding: 2mm 3mm;
+    border-radius: 2mm;
+    white-space: nowrap;
+  }
+  .frame {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 3mm;
+    overflow: hidden;
+    background: var(--cloud);
+    box-shadow: 0 3mm 10mm rgba(16, 31, 50, 0.08);
+  }
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+    height: 8mm;
+    padding: 0 3.5mm;
+    background: #f1f5f8;
+    border-bottom: 1px solid var(--line);
+  }
+  .dots { display: flex; gap: 1.4mm; }
+  .dots i {
+    width: 2.2mm;
+    height: 2.2mm;
+    border-radius: 50%;
+    background: #d5dee5;
+  }
+  .url {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 7pt;
+    color: #5b6b7c;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1.1mm 3mm;
+  }
+  .tag {
+    font-size: 6.5pt;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .frame img { display: block; width: 100%; height: auto; }
+  .notes { margin-top: 7mm; }
+  .notes h2 {
+    margin: 0 0 3mm;
+    font-size: 9pt;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--navy);
+  }
+  .notes ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.4mm 7mm;
+  }
+  .notes li {
+    position: relative;
+    padding-left: 5mm;
+    font-size: 8.6pt;
+    line-height: 1.5;
+    color: #405165;
+  }
+  .notes li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1.6mm;
+    width: 2.2mm;
+    height: 2.2mm;
+    border-radius: 0.6mm;
+    background: var(--teal);
+    opacity: 0.85;
+  }
+  .notes strong { color: var(--navy); font-weight: 700; }
+  .try {
+    margin-top: 5mm;
+    display: flex;
+    gap: 3mm;
+    align-items: flex-start;
+    background: var(--ice);
+    border: 1px solid #d7e9ee;
+    border-radius: 2.4mm;
+    padding: 3mm 3.5mm;
+    font-size: 8.4pt;
+    line-height: 1.45;
+    color: #2c4a5a;
+  }
+  .try b {
+    color: var(--teal-deep);
+    white-space: nowrap;
+    font-size: 7.5pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding-top: 0.3mm;
+  }
+  footer {
+    margin-top: auto;
+    padding-top: 5mm;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 5mm;
+    font-size: 7pt;
+    color: var(--muted);
+  }
+  footer b { color: var(--navy); font-weight: 700; }
+
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .sheet {
+      margin: 0;
+      box-shadow: none;
+      width: 210mm;
+      height: 296mm;
+      break-after: page;
+      page-break-after: always;
+    }
+    .sheet:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>01 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Marketing site</p>
+      <h1>Landing page</h1>
+    </div>
+    <code class="route">index.html</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/index.html</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/01-landing.png" alt="FindMate landing page with hero headline, tracker render, feature indicators and social proof." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Brand hero.</strong> Headline, value proposition and dual calls to action into setup or the live app.</li>
+      <li><strong>Product visual.</strong> Tracker render with orbit rings and floating capability markers.</li>
+      <li><strong>Proof points.</strong> Three feature indicators plus user-count, privacy and rating statistics.</li>
+      <li><strong>Accessible by default.</strong> Keyboard-navigable links, visible focus, reduced motion and saved theme.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Start onboarding with “Explore FindMate” · preview the demo with “See How It Works” · switch theme from the header.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 1 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>02 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Setup flow</p>
+      <h1>Setup</h1>
+    </div>
+    <code class="route">app.html#/onboarding</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/onboarding</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/02-onboarding.png" alt="FindMate setup welcome screen with step progress, start button and optional steps list." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Guided first run.</strong> A five-step progress bar shows effort up front — about one minute.</li>
+      <li><strong>Honest framing.</strong> Tracker pairing is labelled “Simulated” before any hardware language appears.</li>
+      <li><strong>Optional by design.</strong> Accessibility preferences, pairing and first object can all be skipped.</li>
+      <li><strong>No dead ends.</strong> “Skip to dashboard” and “Exit setup” preserve user control at every point.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Start setup · adjust accessibility preferences · pair the demo tracker · add your first object.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 2 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>03 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Account access</p>
+      <h1>Sign in</h1>
+    </div>
+    <code class="route">app.html#/auth</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/auth?mode=login</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/03-signin.png" alt="FindMate sign-in screen with email and password fields, demo login hint and guest option." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Two paths.</strong> Sign in or create a local account, with inline validation on every field.</li>
+      <li><strong>Guest mode.</strong> “Continue without signing in” opens a full demo session without an account.</li>
+      <li><strong>Local privacy.</strong> Details stay in this browser; passwords are stored only as a salted hash.</li>
+      <li><strong>Complete states.</strong> Wrong-password, loading (“Signing in…”) and success feedback are all implemented.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Use the demo login · reveal the password · switch to “Create account” · submit a wrong password to see the error banner.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 3 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>04 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Workspace home</p>
+      <h1>Dashboard</h1>
+    </div>
+    <code class="route">app.html#/dashboard</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/dashboard</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/04-dashboard.png" alt="FindMate dashboard with greeting, stat tiles, attention banner, item cards, recent activity and assistant launcher." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>At a glance.</strong> Greeting, registered objects, connected trackers and an attention count.</li>
+      <li><strong>Actionable alerts.</strong> A banner and side list surface low battery and offline trackers.</li>
+      <li><strong>Findability everywhere.</strong> Search, category filters, item cards and recent activity in one view.</li>
+      <li><strong>Guided help.</strong> The floating “Ask FindMate” button opens the on-device assistant anywhere in the app.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Search “keys” · filter by Wallet · open Find on a card · press Ctrl + / to ask the assistant.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 4 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>05 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Object management</p>
+      <h1>My Items</h1>
+    </div>
+    <code class="route">app.html#/items</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/items</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/05-items.png" alt="My Items grid with category filters, status badges, battery levels and Find and edit actions." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Full object CRUD.</strong> Register, edit and delete items with validated forms and confirmation.</li>
+      <li><strong>Tracker assignment.</strong> Items without a tracker are clearly flagged and can be assigned inline.</li>
+      <li><strong>Fast retrieval.</strong> Search by name, room or tracker plus single-click category filters.</li>
+      <li><strong>Edge states.</strong> Empty results, no-tracker warnings and success toasts are all designed.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Register an item · edit House Keys · filter to Wallet · search “Study” · delete an item and confirm.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 5 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>06 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Proximity guidance</p>
+      <h1>Find an Item</h1>
+    </div>
+    <code class="route">app.html#/find?id=o-keys</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/find?id=o-keys</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/06-find.png" alt="Find an Item screen with radar ring, proximity steps, tracker details and find controls." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Four proximity states.</strong> Far Away, Getting Closer, Very Close and Object Found on an animated radar.</li>
+      <li><strong>Multi-sensory controls.</strong> Play Sound, Flash Light, Stop and Mark as Found, all respecting settings.</li>
+      <li><strong>Honest positioning.</strong> Copy states “no GPS and no exact indoor positioning” beside a visible Simulated badge.</li>
+      <li><strong>Accessible feedback.</strong> Signal bars, text states, captions and vibration reinforce the same information.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Start Finding · watch the four states advance · Play Sound · Flash Light · Mark as Found to log the result.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 6 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>07 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Simulated hardware</p>
+      <h1>Devices</h1>
+    </div>
+    <code class="route">app.html#/devices</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/devices</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/07-devices.png" alt="Devices screen with six demo tracker cards showing battery, assigned object, sync state and controls." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Fleet overview.</strong> Six demo trackers with connection state, battery, assignment and last sync.</li>
+      <li><strong>Lifecycle controls.</strong> Add, rename, sync, disconnect and reconnect, plus guarded removal.</li>
+      <li><strong>Status filtering.</strong> Summary chips count demo trackers, connections and low-battery devices.</li>
+      <li><strong>Clear disclosure.</strong> Footer states that no Bluetooth or real hardware is involved.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Add a demo tracker · rename a device · disconnect a tracker, then reconnect Wallet Tracker.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 7 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>08 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">History and audit</p>
+      <h1>Activity History</h1>
+    </div>
+    <code class="route">app.html#/activity</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/activity</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/08-activity.png" alt="Activity History table listing objects, rooms, durations, timestamps and results with search and filter controls." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Complete record.</strong> Every simulated search with object, room, duration, date and result.</li>
+      <li><strong>Search and filter.</strong> Narrow by item or room and filter the table by Found or Stopped.</li>
+      <li><strong>Rapid repeat.</strong> “Find again” jumps straight back into the finder for that object.</li>
+      <li><strong>Local ownership.</strong> History is stored only in this browser and can be cleared with confirmation.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Filter to Found · search “Hallway” · use Find again · clear history and confirm.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 8 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>09 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Inclusive design</p>
+      <h1>Accessibility</h1>
+    </div>
+    <code class="route">app.html#/accessibility</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/accessibility</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/09-accessibility.png" alt="Accessibility settings grouped for blind and low vision, deaf and hard of hearing, non-speaking users and everyday comfort." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Blind &amp; low vision.</strong> Voice guidance, spoken proximity, high contrast and four text sizes.</li>
+      <li><strong>Deaf &amp; hard of hearing.</strong> Visual notifications, flashing alerts, captions and vibration.</li>
+      <li><strong>Non-speaking users.</strong> Keyboard-first controls, Simple Mode and typed text commands.</li>
+      <li><strong>Everyday comfort.</strong> Reduced motion, visual confirmations and screen-reader status announcements.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Enable captions · increase text size · turn on Simple Mode · run a typed command like “find wallet”.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 9 of 10</span></footer>
+</article>
+
+<article class="sheet">
+  <header class="top">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z"/><circle cx="12" cy="9.3" r="2.2"/></svg></span>FindMate</div>
+    <div class="doc">Screen catalogue · <strong>10 / 10</strong></div>
+  </header>
+  <div class="title">
+    <div>
+      <p class="eyebrow">Preferences</p>
+      <h1>Settings</h1>
+    </div>
+    <code class="route">app.html#/settings</code>
+  </div>
+  <figure class="frame">
+    <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">127.0.0.1:4173/app.html#/settings</span><span class="tag">1440 × 1080</span></div>
+    <img src="screenshots/10-settings.png" alt="Settings screen with theme cards, live preview, accent swatches, text size and display options." />
+  </figure>
+  <section class="notes">
+    <h2>What this screen demonstrates</h2>
+    <ul>
+      <li><strong>Theme system.</strong> Light, dark and system modes with a live preview and five contrast-tested accents.</li>
+      <li><strong>Fine control.</strong> Text size, motion, contrast, sound, notifications and default finder behaviour.</li>
+      <li><strong>Account and data.</strong> Session details, sign out, and reset demo data behind a confirmation.</li>
+      <li><strong>Persistence.</strong> Every preference saves automatically and survives a refresh.</li>
+    </ul>
+  </section>
+  <div class="try"><b>Try it</b><span>Switch to Dark · choose an accent · resize text · open the Account tab · sign out or reset demo data.</span></div>
+  <footer><span><b>FindMate</b> · HCI coursework prototype</span><span>All tracking is simulated</span><span>Page 10 of 10</span></footer>
+</article>
+
+</body>
+</html>
