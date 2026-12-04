@@ -12,11 +12,14 @@
       try {
         var s = JSON.parse(localStorage.getItem("findmate.v1") || "{}");
         var p = s.prefs || {};
+        var skins = { obsidian: "dark", sapphire: "dark", ember: "dark", graphite: "dark", bone: "light", daylight: "light" };
+        var skin = skins[p.skin] ? p.skin : null;
         var theme = p.theme || "light";
-        var dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var dark = skin ? skins[skin] === "dark" : theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
         var h = document.documentElement;
         h.dataset.theme = dark ? "dark" : "light";
-        h.dataset.accent = p.accent || "teal";
+        h.dataset.skin = skin || "classic";
+        h.dataset.accent = "teal";
         h.dataset.contrast = p.highContrast ? "high" : "normal";
         h.dataset.motion = p.reduceMotion ? "reduce" : "full";
         if (p.fontScale) h.style.fontSize = (16 * p.fontScale) / 100 + "px";

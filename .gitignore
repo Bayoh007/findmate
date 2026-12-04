@@ -1,0 +1,7 @@
+# Local secrets — never commit
+api/config.php
+api/.rate/
+
+# OS / editor noise
+Thumbs.db
+.DS_Store

@@ -62,7 +62,13 @@
     sparkle: '<path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
     batteryLow: '<rect x="2.5" y="7.5" width="16" height="9" rx="2.4"/><rect x="4.8" y="9.8" width="4" height="4.4" rx="1" fill="currentColor" stroke="none"/><path d="M21.5 10.6v2.8"/>',
     copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.4"/><path d="M6 15.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h9A1.5 1.5 0 0 1 15.5 5v1"/>',
-    bluetoothOff: '<path d="M7.5 7.5 16.5 16.5 12 20.5V3.5l4.5 4L7.5 16.5"/><path d="M3 3l18 18" stroke="currentColor"/>'
+    bluetoothOff: '<path d="M7.5 7.5 16.5 16.5 12 20.5V3.5l4.5 4L7.5 16.5"/><path d="M3 3l18 18" stroke="currentColor"/>',
+    map: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.8 2-1.8 0-.9-.7-1.4-.7-2.2 0-1 .8-1.8 2-1.8H17a4.5 4.5 0 0 0 4.5-4.5C21.5 6.4 17.2 3 12 3z"/><circle cx="7.8" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.2" cy="10.5" r="1.1" fill="currentColor" stroke="none"/>',
+    camera: '<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/>',
+    send: '<path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10l18-7z"/>',
+    link: '<path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5 12.8 4.7a4 4 0 0 1 5.7 5.7L16.6 12.2"/><path d="M13 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7L7.4 11.8"/>',
+    stopSquare: '<rect x="6" y="6" width="12" height="12" rx="2.4" fill="currentColor" stroke="none"/>'
   };
 
   function icon(name, cls) {
@@ -90,13 +96,18 @@
     "Dining Room"
   ];
   const DEVICE_IMG = "assets/img/device.png";
-  const ACCENTS = [
-    { id: "teal", label: "Ocean Teal", hex: "#087f9b" },
-    { id: "blue", label: "Harbour Blue", hex: "#1d6fd8" },
-    { id: "indigo", label: "Indigo", hex: "#5b5bd6" },
-    { id: "forest", label: "Forest", hex: "#0f7a5c" },
-    { id: "berry", label: "Berry", hex: "#a63a63" }
+  /* Named skins ported from the Digital LEAP design system. */
+  const SKINS = [
+    { id: "obsidian", label: "Onyx & Gold", base: "dark", note: "Charcoal ground, brass and olive", accent: "#8fae4b", accent2: "#d8b75c", bg: "#0b0d0c", card: "#121614" },
+    { id: "sapphire", label: "Sapphire Night", base: "dark", note: "Deep navy with ice-blue light", accent: "#4f9fe0", accent2: "#a9c9e8", bg: "#061020", card: "#0c1a2d" },
+    { id: "ember", label: "Forest Ember", base: "dark", note: "Pine dark with warm copper", accent: "#d3804e", accent2: "#b6d189", bg: "#08130b", card: "#0f1f12" },
+    { id: "graphite", label: "Graphite", base: "dark", note: "Monochrome, white on black", accent: "#ececec", accent2: "#d6d6d6", bg: "#0b0b0b", card: "#151515" },
+    { id: "bone", label: "Bone", base: "light", note: "Warm ivory, olive and brass", accent: "#54671d", accent2: "#8a6a26", bg: "#f4f0e8", card: "#fffefa" },
+    { id: "daylight", label: "Daylight", base: "light", note: "Cool white, teal and deep blue", accent: "#0f6b5e", accent2: "#1e5aa8", bg: "#eff3f9", card: "#ffffff" }
   ];
+  function skinById(id) {
+    return SKINS.find((s) => s.id === id) || null;
+  }
   const TRACKER_PATTERNS = [
     { id: "pulse", label: "Pulse — two soft chimes" },
     { id: "chirp", label: "Chirp — three quick notes" },
@@ -106,6 +117,9 @@
   function catImg(id) {
     const c = CATEGORIES.find((x) => x.id === id);
     return c ? c.img : "assets/img/device.png";
+  }
+  function objImg(obj) {
+    return (obj && obj.photo) || catImg(obj && obj.category);
   }
   function catLabel(id) {
     const c = CATEGORIES.find((x) => x.id === id);
@@ -131,7 +145,7 @@
     return {
       version: 1,
       onboarded: false,
-      user: { name: "Alex Morgan", email: "alex@findmate.demo" },
+      user: { name: "Alex Morgan", email: "alex@findmate.demo", avatar: "" },
       // Local demo account. Password is stored only as a salted hash.
       auth: {
         signedIn: false,
@@ -167,6 +181,7 @@
       ],
       prefs: {
         theme: "light",
+        skin: "classic",
         accent: "teal",
         fontScale: 100,
         highContrast: false,
@@ -193,7 +208,10 @@
         disconnectAlerts: true,
         blindLowVision: false,
         deafHardOfHearing: false,
-        nonSpeaking: false
+        nonSpeaking: false,
+        divaVoiceReplies: false,
+        divaWebSearch: true,
+        divaLang: "auto"
       }
     };
   }
@@ -252,16 +270,25 @@
     : { matches: false, addEventListener: () => {} };
 
   function resolveTheme(pref) {
+    const skin = skinById(state.prefs.skin);
+    if (skin) return skin.base;
     if (pref === "system") return systemDark.matches ? "dark" : "light";
     return pref === "dark" ? "dark" : "light";
   }
 
   function applyPrefs() {
     const p = state.prefs;
+    if (p.accent !== "teal" || p.customAccent) {
+      p.accent = "teal";
+      delete p.customAccent;
+      save();
+    }
     const html = document.documentElement;
+    const skin = skinById(p.skin);
     const resolved = resolveTheme(p.theme);
     html.dataset.theme = resolved;
-    html.dataset.accent = p.accent || "teal";
+    html.dataset.skin = skin ? skin.id : "classic";
+    html.dataset.accent = "teal";
     html.dataset.contrast = p.highContrast ? "high" : "normal";
     html.dataset.motion = p.reduceMotion ? "reduce" : "full";
     const sizePx = Math.round(16 * (Number(p.fontScale) || 100) / 100);
@@ -269,7 +296,7 @@
     document.body.classList.toggle("simple-mode", !!p.simpleMode);
     document.body.classList.toggle("large-controls", !!p.largeControls);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b1622" : "#fbfdfe");
+    if (meta) meta.setAttribute("content", skin ? skin.bg : resolved === "dark" ? "#0b1622" : "#fbfdfe");
     $$("[data-theme-toggle]").forEach((btn) => {
       btn.innerHTML = icon(resolved === "dark" ? "sun" : "moon");
       const label =
@@ -288,6 +315,7 @@
 
   function toggleTheme() {
     const resolved = document.documentElement.dataset.theme;
+    state.prefs.skin = "classic";
     state.prefs.theme = resolved === "dark" ? "light" : "dark";
     applyPrefs();
     save();
@@ -316,6 +344,14 @@
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
     else for (let i = 0; i < bytes; i++) arr[i] = Math.floor(Math.random() * 256);
     return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function passwordIssue(pw) {
+    const s = String(pw || "");
+    if (s.length < 8) return "Use at least 8 characters for your password.";
+    if (!/[A-Z]/.test(s)) return "Add one uppercase letter to your password.";
+    if (!/[a-z]/.test(s)) return "Add one lowercase letter to your password.";
+    if (!/[0-9]/.test(s)) return "Add one number to your password.";
+    return null;
   }
   async function hashPassword(password, salt) {
     const data = new TextEncoder().encode(`${salt}:${password}`);
@@ -360,6 +396,8 @@
     },
     async signUp({ name, email, password }) {
       const em = String(email || "").trim().toLowerCase();
+      const issue = passwordIssue(password);
+      if (issue) return { ok: false, error: issue };
       if (state.auth.hash && !isDemoAccount()) {
         const existing = String(state.user.email || "").trim().toLowerCase();
         return {
@@ -393,6 +431,21 @@
     signOut() {
       state.auth = { ...state.auth, signedIn: false, mode: "" };
       save();
+    },
+    async changePassword({ current, next }) {
+      if (!state.auth.hash) {
+        return { ok: false, error: "No local account exists yet. Create one from the sign-in screen." };
+      }
+      const cur = await hashPassword(current, state.auth.salt);
+      if (cur !== state.auth.hash) {
+        return { ok: false, error: "Your current password is not correct." };
+      }
+      const issue = passwordIssue(next);
+      if (issue) return { ok: false, error: issue };
+      const salt = randomHex(16);
+      state.auth = { ...state.auth, salt, hash: await hashPassword(next, salt) };
+      save();
+      return { ok: true };
     }
   };
 
@@ -772,7 +825,7 @@
       box.innerHTML = list
         .map(
           (o) => `<a class="search-result" href="${target}#/find?id=${encodeURIComponent(o.id)}">
-            <img src="${catImg(o.category)}" alt="" />
+            <img src="${objImg(o)}" alt="" />
             <div><strong>${escapeHTML(o.name)}</strong><span>${catLabel(o.category)} · ${escapeHTML(o.room || "Room unknown")}</span></div>
             <span class="badge ${statusMeta(objectStatus(o)).cls}" style="margin-left:auto">${statusMeta(objectStatus(o)).label}</span>
           </a>`
@@ -859,10 +912,11 @@
     toggleTheme,
     resolveTheme,
     helpers: {
-      $, $$, icon, escapeHTML, uid, catImg, catLabel, deviceFor, deviceName,
+      $, $$, icon, escapeHTML, uid, catImg, objImg, catLabel, deviceFor, deviceName,
       objectForDevice, objectStatus, statusMeta, objBattery, needsAttention,
       addActivity, fmtTime, fmtDate, timeAgo, greeting, firstName, batteryMeta,
-      hoursAgo, ROOMS, CATEGORIES, ACCENTS, TRACKER_PATTERNS, DEVICE_IMG
+      hoursAgo, ROOMS, CATEGORIES, SKINS, skinById, TRACKER_PATTERNS, DEVICE_IMG,
+      passwordIssue
     },
     sound,
     voice,

@@ -11,11 +11,14 @@
       try {
         var s = JSON.parse(localStorage.getItem("findmate.v1") || "{}");
         var p = s.prefs || {};
+        var skins = { obsidian: "dark", sapphire: "dark", ember: "dark", graphite: "dark", bone: "light", daylight: "light" };
+        var skin = skins[p.skin] ? p.skin : null;
         var theme = p.theme || "light";
-        var dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var dark = skin ? skins[skin] === "dark" : theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
         var h = document.documentElement;
         h.dataset.theme = dark ? "dark" : "light";
-        h.dataset.accent = p.accent || "teal";
+        h.dataset.skin = skin || "classic";
+        h.dataset.accent = "teal";
         h.dataset.contrast = p.highContrast ? "high" : "normal";
         h.dataset.motion = p.reduceMotion ? "reduce" : "full";
         if (p.fontScale) h.style.fontSize = (16 * p.fontScale) / 100 + "px";
@@ -41,6 +44,8 @@
         <a class="nav-item" href="#/dashboard" data-route="dashboard"><span data-icon="home"></span> Dashboard</a>
         <a class="nav-item" href="#/items" data-route="items"><span data-icon="box"></span> My Items</a>
         <a class="nav-item" href="#/find" data-route="find"><span data-icon="radar"></span> Find an Item</a>
+        <a class="nav-item" href="#/map" data-route="map"><span data-icon="map"></span> Home Map</a>
+        <a class="nav-item" href="#/diva" data-route="diva"><img class="nav-logo" src="assets/img/diva-mark-sm.png" alt="" /> DIVA AI</a>
         <a class="nav-item" href="#/devices" data-route="devices"><span data-icon="tracker"></span> Devices <span class="nav-count" id="device-alert-count" hidden></span></a>
       </nav>
       <div class="sidebar-label">Preferences</div>
@@ -90,6 +95,8 @@
   <script src="assets/js/core.js"></script>
   <script src="assets/js/views-a.js"></script>
   <script src="assets/js/views-b.js"></script>
+  <script src="assets/js/views-c.js"></script>
+  <script src="assets/js/diva.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

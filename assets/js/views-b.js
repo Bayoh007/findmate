@@ -5,7 +5,7 @@
   const {
     $, $$, icon, escapeHTML, uid, catImg, catLabel, deviceFor, deviceName,
     objectStatus, statusMeta, objBattery, needsAttention, fmtTime, fmtDate,
-    timeAgo, batteryMeta, ROOMS, DEVICE_IMG, ACCENTS, TRACKER_PATTERNS
+    timeAgo, batteryMeta, objImg, ROOMS, DEVICE_IMG, TRACKER_PATTERNS
   } = FM.helpers;
 
   const views = (window.FM.views = window.FM.views || {});
@@ -241,7 +241,7 @@
               ${list.map((a) => {
                 const obj = objects.find((o) => o.id === a.objectId);
                 return `<div class="activity-row">
-                  <div class="who"><img src="${catImg(obj ? obj.category : "keys")}" alt="" /><div style="min-width:0"><strong>${escapeHTML(a.name)}</strong><span>${obj ? `<a href="#/find?id=${obj.id}" style="color:inherit;text-decoration:underline;text-underline-offset:2px">Find again</a>` : "Item removed"}</span></div></div>
+                  <div class="who"><img src="${objImg(obj || { category: "keys" })}" alt="" /><div style="min-width:0"><strong>${escapeHTML(a.name)}</strong><span>${obj ? `<a href="#/find?id=${obj.id}" style="color:inherit;text-decoration:underline;text-underline-offset:2px">Find again</a>` : "Item removed"}</span></div></div>
                   <span class="cell-muted cell-room">${escapeHTML(a.room || "—")}</span>
                   <span class="cell-muted cell-duration">${durationText(a.duration)}</span>
                   <span class="cell-muted cell-date">${fmtDate(a.ts)} · ${fmtTime(a.ts)}</span>
@@ -453,65 +453,60 @@
       { id: "sound", label: "Sound & notifications" },
       { id: "accessibility", label: "Accessibility" },
       { id: "devices", label: "Devices" },
-      { id: "account", label: "Account" }
+      { id: "account", label: "Account" },
+      { id: "security", label: "Security" }
     ];
     const active = tabs.some((t) => t.id === params.tab) ? params.tab : "appearance";
-    let pendingTheme = FM.prefs.theme;
-    let previewing = false;
 
-    function themePreviewClass() {
-      const t = pendingTheme === "system" ? FM.resolveTheme("system") : pendingTheme;
-      return t === "dark" ? "pv-dark" : "pv-light";
-    }
-    function themeLabel(id) {
-      return id === "light" ? "Light" : id === "dark" ? "Dark" : "System default";
+    function currentAccentHex() {
+      const p = FM.prefs;
+      const skin = FM.helpers.skinById(p.skin);
+      if (skin) return skin.accent;
+      return FM.resolveTheme(p.theme) === "dark" ? "#0da5c4" : "#087f9b";
     }
     function themePreviewHtml() {
-      const accent = ACCENTS.find((a) => a.id === FM.prefs.accent) || ACCENTS[0];
-      const resolved = pendingTheme === "system" ? FM.resolveTheme("system") : pendingTheme;
-      return `<div class="preview-phone ${resolved === "dark" ? "pv-dark" : "pv-light"}" style="--pv-accent:${accent.hex}">
-        <div class="p-head"><span>FindMate</span><span>${resolved === "dark" ? "Dark" : "Light"}</span></div>
+      const p = FM.prefs;
+      const skin = FM.helpers.skinById(p.skin);
+      const resolved = FM.resolveTheme(p.theme);
+      const bg = skin ? skin.bg : resolved === "dark" ? "#0b1622" : "#f8fafc";
+      const card = skin ? skin.card : resolved === "dark" ? "#111f2d" : "#ffffff";
+      return `<div class="preview-phone ${resolved === "dark" ? "pv-dark" : "pv-light"}" style="--pv-accent:${currentAccentHex()};background:${bg}">
+        <div class="p-head" style="background:${card}"><span>FindMate</span><span>${skin ? skin.label : resolved === "dark" ? "Dark" : "Light"}</span></div>
         <div class="p-body">
-          <div class="p-stat"><span>House Keys</span><span>Kitchen</span></div>
+          <div class="p-stat" style="background:${card}"><span>House Keys</span><span>Kitchen</span></div>
           <div class="p-ring" aria-hidden="true"></div>
           <div class="p-btn">Find an item</div>
         </div>
       </div>`;
     }
+    function themeCardHtml({ id, label, note, bg, card, accent, active: on }) {
+      return `<button class="theme-card ${on ? "is-active" : ""}" data-theme-card="${id}" role="radio" aria-checked="${on}" style="--tc-bg:${bg};--tc-card:${card};--tc-accent:${accent}">
+        <span class="tc-preview" style="background:${bg}"><span class="tc-side"></span><span class="tc-main"><span class="tc-bar accent"></span><span class="tc-bar"></span><span class="tc-bar short"></span><span class="tc-bar short"></span></span></span>
+        <span class="tc-name">${escapeHTML(label)} ${icon("check")}</span>
+        <span class="tc-note">${escapeHTML(note)}</span>
+      </button>`;
+    }
 
     function paint() {
       const p = FM.prefs;
-      if (!previewing) pendingTheme = p.theme;
       let content = "";
 
       if (active === "appearance") {
+        const skin = FM.helpers.skinById(p.skin);
+        const classicActive = !skin;
         content = `
           <div class="settings-grid">
             <div>
               <section class="setting-group">
                 <h3>Theme</h3>
-                <p class="group-sub">Preview a theme before applying it. The whole site and app update together.</p>
+                <p class="group-sub">Nine complete looks — three classics plus six designer skins. Changes apply instantly across the site and app.</p>
                 <div class="setting-body">
-                  <div class="theme-options" role="radiogroup" aria-label="Theme">
-                    ${["light", "dark", "system"].map((t) => `<button class="theme-opt ${pendingTheme === t ? "is-active" : ""}" data-theme-opt="${t}" role="radio" aria-checked="${pendingTheme === t}">
-                      <span class="mini mini--${t}"><span class="side"></span><span class="main"><span class="bar"></span><span class="bar short"></span><span class="block"></span><span class="bar short"></span></span></span>
-                      <span class="opt-label">${themeLabel(t)} ${icon("check")}</span>
-                    </button>`).join("")}
+                  <div class="theme-grid" role="radiogroup" aria-label="Theme">
+                    ${themeCardHtml({ id: "classic-light", label: "Classic Light", note: "The original airy look", bg: "#f8fafc", card: "#ffffff", accent: "#087f9b", active: classicActive && p.theme === "light" })}
+                    ${themeCardHtml({ id: "classic-dark", label: "Classic Dark", note: "The original night look", bg: "#0b1622", card: "#111f2d", accent: "#0da5c4", active: classicActive && p.theme === "dark" })}
+                    ${themeCardHtml({ id: "classic-system", label: "System", note: "Follows your device", bg: "linear-gradient(120deg,#f8fafc 50%,#0b1622 50%)", card: "#94a6ba", accent: "#087f9b", active: classicActive && p.theme === "system" })}
+                    ${FM.helpers.SKINS.map((s) => themeCardHtml({ id: s.id, label: s.label, note: s.note, bg: s.bg, card: s.card, accent: s.accent, active: p.skin === s.id })).join("")}
                   </div>
-                  <div class="preview-actions">
-                    <button class="btn btn--sm" id="apply-theme" ${pendingTheme === p.theme ? "disabled" : ""}>${pendingTheme === p.theme ? "Theme applied" : "Apply theme"}</button>
-                    <span class="preview-note" id="theme-note">${pendingTheme === p.theme ? `Currently using ${themeLabel(p.theme).toLowerCase()}.` : `Previewing ${themeLabel(pendingTheme).toLowerCase()} — not applied yet.`}</span>
-                  </div>
-                </div>
-              </section>
-              <section class="setting-group">
-                <h3>Accent colour</h3>
-                <p class="group-sub">A limited, contrast-tested palette used for buttons, links and indicators.</p>
-                <div class="setting-body">
-                  <div class="accent-row" role="radiogroup" aria-label="Accent colour">
-                    ${ACCENTS.map((a) => `<button class="accent-swatch ${p.accent === a.id ? "is-active" : ""}" style="background:${a.hex}" data-accent-opt="${a.id}" role="radio" aria-checked="${p.accent === a.id}" aria-label="${a.label}" title="${a.label}">${icon("check")}</button>`).join("")}
-                  </div>
-                  <p class="preview-note">Accent changes apply instantly and are used across both the website and app.</p>
                 </div>
               </section>
               <section class="setting-group">
@@ -537,15 +532,15 @@
             <div>
               <section class="setting-group">
                 <h3>Appearance preview</h3>
-                <p class="group-sub">A live preview of your selected theme and accent.</p>
+                <p class="group-sub">A live preview of your selected theme.</p>
                 <div class="setting-body">
                   <div class="theme-preview">${themePreviewHtml()}</div>
-                  <p class="preview-note">Preview uses the currently selected accent colour. Apply the theme when it looks right.</p>
+                  <p class="preview-note">Every skin keeps text, focus and hover states readable. Your choice is saved on this device.</p>
                 </div>
               </section>
               <section class="setting-group">
                 <h3>Why themes matter</h3>
-                <p class="group-sub">Appearance is an accessibility feature. FindMate keeps contrast readable in every theme and accent, including focus and hover states.</p>
+                <p class="group-sub">Appearance is an accessibility feature. Every theme keeps text, links, focus and hover states readable on its own ground.</p>
               </section>
             </div>
           </div>`;
@@ -681,6 +676,15 @@
 
       if (active === "devices") {
         const devices = FM.state().devices;
+        const st = FM.state();
+        let divaRaw = "";
+        try { divaRaw = localStorage.getItem("findmate.diva.v1") || ""; } catch (e) {}
+        let divaCount = 0;
+        try { divaCount = (JSON.parse(divaRaw || "[]") || []).length; } catch (e) {}
+        let mainRaw = "";
+        try { mainRaw = localStorage.getItem("findmate.v1") || ""; } catch (e) {}
+        const bytes = mainRaw.length + divaRaw.length;
+        const storageLabel = bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
         content = `
           <section class="setting-group">
             <h3>Connected devices</h3>
@@ -698,46 +702,100 @@
               ${switchRow("lowBatteryAlerts", "Low battery alerts", "Notify when a tracker drops below 20%.")}
               ${switchRow("disconnectAlerts", "Disconnected device alerts", "Notify when a tracker loses connection.")}
             </div>
+          </section>
+          <section class="setting-group">
+            <h3>This device</h3>
+            <p class="group-sub">What this browser holds so FindMate keeps working without a connection.</p>
+            <div class="setting-body device-tiles">
+              <div class="device-tile"><span>Saved items</span><strong>${st.objects.length}</strong></div>
+              <div class="device-tile"><span>Paired trackers</span><strong>${devices.length}</strong></div>
+              <div class="device-tile"><span>DIVA messages saved here</span><strong>${divaCount}</strong></div>
+              <div class="device-tile"><span>Storage used</span><strong>${storageLabel}</strong></div>
+            </div>
+            <div class="preview-actions">
+              <button class="btn btn--ghost btn--sm" id="clear-diva" ${divaCount ? "" : "disabled"}>${icon("trash")} Clear saved DIVA answers</button>
+              <a class="btn btn--ghost btn--sm" href="#/onboarding">${icon("reset")} Replay setup</a>
+            </div>
+            <p class="hint">Signed in as ${escapeHTML(st.user.email)}. Offline copies stay on this device until you reset the demo data.</p>
           </section>`;
       }
 
       if (active === "account") {
+        const st = FM.state();
+        const guest = FM.auth.mode() === "guest";
+        const finds = st.activity.filter((a) => a.result === "found").length;
+        const successRate = st.activity.length ? Math.round((finds / st.activity.length) * 100) : null;
+        const memberSince = st.auth.createdAt ? FM.helpers.fmtDate(st.auth.createdAt) : null;
         content = `
+          <div class="profile-identity">
+            <button type="button" class="profile-avatar" id="avatar-change" aria-label="View or adjust your profile photo">
+              ${st.user.avatar ? `<img src="${st.user.avatar}" alt="" />` : `<span>${initials()}</span>`}
+              <span class="avatar-veil">${icon("camera")}<span>Edit</span></span>
+            </button>
+            <div class="profile-id-copy">
+              <p class="eyebrow">Account holder</p>
+              <h3>${escapeHTML(st.user.name)}</h3>
+              <div class="profile-email">${escapeHTML(st.user.email)}</div>
+              <div class="profile-badges">
+                <span class="badge ${guest ? "badge--muted" : "badge--ok"}">${icon(guest ? "user" : "shield")} ${guest ? "Guest session" : "Local account"}</span>
+                ${memberSince ? `<span class="badge badge--muted">${icon("history")} Since ${memberSince}</span>` : ""}
+                <span class="badge badge--muted">${icon("info")} Demo profile</span>
+              </div>
+            </div>
+            <div class="profile-id-actions">
+              <button class="btn btn--ghost btn--sm" id="avatar-upload-btn">${icon("camera")} ${st.user.avatar ? "Choose photo" : "Add photo"}</button>
+              ${st.user.avatar ? `<button class="btn btn--ghost btn--sm" id="avatar-remove" style="color:var(--danger)">${icon("trash")} Remove</button>` : ""}
+              <span class="hint">JPG, PNG or WebP, up to 8 MB. You can zoom and reposition the photo before saving.</span>
+            </div>
+            <input type="file" id="avatar-file" accept="image/png,image/jpeg,image/webp" hidden />
+          </div>
           <div class="settings-grid">
             <div>
               <section class="setting-group">
-                <h3>Profile</h3>
-                <div class="account-head"><span class="avatar">${initials()}</span><div><strong>${escapeHTML(FM.state().user.name)}</strong><span>${escapeHTML(FM.state().user.email)}</span></div></div>
+                <h3>Your details</h3>
+                <p class="group-sub">Keep the name and phone number on your account current. Your email identifies this local account.</p>
                 <form id="profile-form" class="setting-body">
                   <div class="form-grid">
-                    <div class="field"><label for="profile-name">Display name</label><input class="input" id="profile-name" maxlength="40" value="${escapeHTML(FM.state().user.name)}" /></div>
-                    <div class="field"><label for="profile-email">Email</label><input class="input" id="profile-email" type="email" value="${escapeHTML(FM.state().user.email)}" /></div>
+                    <div class="field"><label for="profile-name">Display name</label><input class="input" id="profile-name" maxlength="40" value="${escapeHTML(st.user.name)}" required /></div>
+                    <div class="field"><label for="profile-email">Email address</label><input class="input" id="profile-email" type="email" value="${escapeHTML(st.user.email)}" disabled /><span class="hint">Your sign-in identity. Create a new account to use a different email.</span></div>
+                    <div class="field"><label for="profile-phone">Phone number</label><input class="input" id="profile-phone" type="tel" value="${escapeHTML(st.user.phone || "")}" autocomplete="tel" /><span class="hint">Optional. Kept on this device only.</span></div>
                   </div>
-                  <button class="btn btn--sm" type="submit" style="margin-top:.8rem">Save profile</button>
+                  <button class="btn btn--sm" type="submit" style="margin-top:.8rem">Save details</button>
                 </form>
               </section>
               <section class="setting-group">
-                <h3>Session</h3>
-                <div class="session-row">
-                  <div class="session-copy">
-                    <strong>${FM.auth.mode() === "guest" ? "Demo guest session" : "Local account"}</strong>
-                    <span>${FM.auth.mode() === "guest" ? "You’re exploring FindMate without an account. Everything is still stored in this browser." : "Signed in as " + escapeHTML(FM.state().user.email) + " on this device."}</span>
-                  </div>
-                  <button class="btn btn--ghost btn--sm" id="signout-btn">${icon("logout")} Sign out</button>
-                </div>
-                <p class="group-sub">Signing out returns you to the local sign-in screen. Your demo data stays on this device until you reset it.</p>
-              </section>
-              <section class="setting-group">
-                <h3>Language</h3>
-                <p class="group-sub">English (UK) is the only language available in this demonstration build.</p>
-              </section>
-              <section class="setting-group">
                 <h3>Privacy</h3>
-                <p class="group-sub">Your objects, history, preferences and account details stay in this browser’s local storage. The password is kept only as a salted hash, and nothing is uploaded.</p>
+                <p class="group-sub">Your objects, history, preferences and account details stay in this browser’s local storage. The password is kept only as a salted hash. DIVA conversations are also stored locally; only the messages you send to DIVA reach the AI service.</p>
                 <div class="preview-actions"><button class="btn btn--ghost btn--sm" id="privacy-btn">${icon("lock")} Read privacy note</button></div>
               </section>
             </div>
             <div>
+              <section class="setting-group">
+                <h3>Account summary</h3>
+                <p class="group-sub">The record behind your sign-in.</p>
+                <div class="setting-body profile-stats">
+                  <div class="profile-stat-row"><span>Account type</span><strong>${guest ? "Guest session" : "Local account"}</strong></div>
+                  <div class="profile-stat-row"><span>Status</span><strong><span class="badge badge--ok">Active</span></strong></div>
+                  <div class="profile-stat-row"><span>Last sign-in</span><strong>${st.auth.lastLoginAt ? escapeHTML(FM.helpers.timeAgo(st.auth.lastLoginAt)) : "—"}</strong></div>
+                  ${memberSince ? `<div class="profile-stat-row"><span>Member since</span><strong>${memberSince}</strong></div>` : ""}
+                </div>
+              </section>
+              <section class="setting-group">
+                <h3>Your FindMate</h3>
+                <p class="group-sub">A snapshot of this workspace.</p>
+                <div class="setting-body profile-stats">
+                  <div class="profile-stat-row"><span>Registered items</span><strong>${st.objects.length}</strong></div>
+                  <div class="profile-stat-row"><span>Trackers</span><strong>${st.devices.length}</strong></div>
+                  <div class="profile-stat-row"><span>Successful finds</span><strong>${finds}</strong></div>
+                  <div class="profile-stat-row"><span>Find success rate</span><strong>${successRate == null ? "—" : successRate + "%"}</strong></div>
+                  <div class="profile-stat-row"><span>Searches logged</span><strong>${st.activity.length}</strong></div>
+                </div>
+              </section>
+              <section class="setting-group">
+                <h3>Language &amp; DIVA</h3>
+                <p class="group-sub">The interface is English. DIVA, your AI assistant, understands and replies in English, French, Spanish, Chinese, Krio and more — by text or voice.</p>
+                <div class="preview-actions"><a class="btn btn--ghost btn--sm" href="#/diva">${icon("sparkle")} Talk to DIVA</a></div>
+              </section>
               <section class="setting-group">
                 <h3>Help &amp; support</h3>
                 <div class="setting-body" style="display:grid;gap:.5rem">
@@ -751,7 +809,75 @@
                 <p class="group-sub">Reset objects, devices, history and preferences to the original demo.</p>
                 <button class="btn btn--ghost btn--sm" id="reset-demo" style="color:var(--danger)">${icon("reset")} Reset demo data</button>
               </section>
-              <p class="settings-note">${icon("info")} FindMate demo · version 1.0 · simulated tracking only</p>
+              <p class="settings-note">${icon("info")} FindMate demo · version 1.1 · simulated tracking only</p>
+            </div>
+          </div>`;
+      }
+
+      if (active === "security") {
+        const st = FM.state();
+        const guest = FM.auth.mode() === "guest";
+        content = `
+          <div class="settings-grid">
+            <div>
+              <section class="setting-group">
+                <div class="security-head">
+                  <div>
+                    <h3>Password</h3>
+                    <p class="group-sub">${guest
+                      ? "You’re exploring as a guest. Create a local account to protect this workspace with a password."
+                      : "Choose a password you do not use on another site. Your current password is required before a change is saved."}</p>
+                  </div>
+                  <span class="security-mark" aria-hidden="true">${icon("lock")}</span>
+                </div>
+                ${guest
+                  ? `<div class="preview-actions"><a class="btn btn--ghost btn--sm" href="#/auth?mode=signup">${icon("lock")} Create an account</a></div>`
+                  : `<form id="password-form" class="setting-body">
+                      <div class="field"><label for="pw-current">Current password</label><input class="input" id="pw-current" type="password" autocomplete="current-password" /></div>
+                      <div class="form-grid">
+                        <div class="field"><label for="pw-new">New password</label><input class="input" id="pw-new" type="password" minlength="8" autocomplete="new-password" /></div>
+                        <div class="field"><label for="pw-confirm">Confirm new password</label><input class="input" id="pw-confirm" type="password" minlength="8" autocomplete="new-password" /></div>
+                      </div>
+                      <ul class="security-policy" aria-label="Password requirements">
+                        <li>At least 8 characters</li>
+                        <li>One uppercase letter</li>
+                        <li>One lowercase letter</li>
+                        <li>One number</li>
+                      </ul>
+                      <button class="btn btn--sm" type="submit" style="margin-top:.8rem">${icon("lock")} Update password</button>
+                    </form>`}
+              </section>
+              <section class="setting-group">
+                <h3>Session</h3>
+                <div class="session-row">
+                  <div class="session-copy">
+                    <strong>${guest ? "Demo guest session" : "Local account"}</strong>
+                    <span>${guest ? "You’re exploring FindMate without an account. Everything is still stored in this browser." : "Signed in as " + escapeHTML(st.user.email) + " on this device."}</span>
+                  </div>
+                  <button class="btn btn--ghost btn--sm" id="signout-btn">${icon("logout")} Sign out</button>
+                </div>
+                <p class="group-sub">Signing out returns you to the local sign-in screen. Your demo data stays on this device until you reset it.</p>
+              </section>
+            </div>
+            <div>
+              <section class="setting-group">
+                <h3>Account protection</h3>
+                <p class="group-sub">How this sign-in is currently protected.</p>
+                <div class="setting-body profile-stats">
+                  <div class="profile-stat-row"><span>Account status</span><strong><span class="badge ${guest ? "badge--muted" : "badge--ok"}">${guest ? "Guest" : "Active"}</span></strong></div>
+                  <div class="profile-stat-row"><span>Last sign-in</span><strong>${st.auth.lastLoginAt ? escapeHTML(FM.helpers.timeAgo(st.auth.lastLoginAt)) : "—"}</strong></div>
+                  <div class="profile-stat-row"><span>Email</span><strong>${escapeHTML(st.user.email)}</strong></div>
+                  <div class="profile-stat-row"><span>Access level</span><strong>${guest ? "Guest session" : "Local account"}</strong></div>
+                </div>
+              </section>
+              <section class="setting-group">
+                <h3>Stay secure</h3>
+                <ul class="security-note-list">
+                  <li><span aria-hidden="true">01</span><p>Your password is stored only as a salted hash in this browser — never as plain text.</p></li>
+                  <li><span aria-hidden="true">02</span><p>Removing a photo, resetting data or signing out always asks for confirmation first.</p></li>
+                  <li><span aria-hidden="true">03</span><p>Only this device holds your account. Clearing browser storage removes it completely.</p></li>
+                </ul>
+              </section>
             </div>
           </div>`;
       }
@@ -807,35 +933,17 @@
       );
 
       /* appearance */
-      $$("[data-theme-opt]", el).forEach((b) =>
+      $$("[data-theme-card]", el).forEach((b) =>
         b.addEventListener("click", () => {
-          previewing = true;
-          pendingTheme = b.dataset.themeOpt;
+          const id = b.dataset.themeCard;
+          if (id === "classic-light") { FM.setPref("skin", "classic"); FM.setPref("theme", "light"); }
+          else if (id === "classic-dark") { FM.setPref("skin", "classic"); FM.setPref("theme", "dark"); }
+          else if (id === "classic-system") { FM.setPref("skin", "classic"); FM.setPref("theme", "system"); }
+          else { FM.setPref("skin", id); }
+          const skin = FM.helpers.skinById(id);
+          FM.toast("Theme applied", "success", skin ? `${skin.label} is now active.` : "Classic theme updated.");
+          FM.srStatus("Theme updated.");
           paint();
-          FM.srStatus(`Previewing ${themeLabel(pendingTheme)} theme.`);
-        })
-      );
-      const apply = $("#apply-theme", el);
-      if (apply) {
-        apply.addEventListener("click", () => {
-          previewing = false;
-          FM.setPref("theme", pendingTheme);
-          FM.toast("Theme applied", "success", `${themeLabel(pendingTheme)} is now active.`);
-          paint();
-        });
-      }
-      $$("[data-accent-opt]", el).forEach((b) =>
-        b.addEventListener("click", () => {
-          FM.setPref("accent", b.dataset.accentOpt);
-          const accent = ACCENTS.find((a) => a.id === b.dataset.accentOpt);
-          $$("[data-accent-opt]", el).forEach((other) => {
-            const on = other === b;
-            other.classList.toggle("is-active", on);
-            other.setAttribute("aria-checked", on);
-          });
-          const pv = $(".preview-phone", el);
-          if (pv && accent) pv.style.setProperty("--pv-accent", accent.hex);
-          FM.toast("Accent updated", "success", accent ? accent.label : "New accent applied.");
         })
       );
       $$("[data-font-opt]", el).forEach((b) =>
@@ -911,16 +1019,65 @@
         profile.addEventListener("submit", (e) => {
           e.preventDefault();
           const name = $("#profile-name", el).value.trim();
-          const email = $("#profile-email", el).value.trim();
+          const phone = $("#profile-phone", el).value.trim();
           if (!name) {
             FM.toast("A display name is required.", "warn");
             return;
           }
-          FM.setState({ user: { ...FM.state().user, name, email } });
-          FM.toast("Profile saved", "success", `Hello, ${name.split(" ")[0]}.`);
+          FM.setState({ user: { ...FM.state().user, name, phone } });
+          FM.toast("Details saved", "success", `Hello, ${name.split(" ")[0]}.`);
           paint();
         });
       }
+      const avatarFile = $("#avatar-file", el);
+      const avatarTriggers = [$("#avatar-change", el), $("#avatar-upload-btn", el)].filter(Boolean);
+      if (avatarFile) {
+        avatarTriggers.forEach((b) => b.addEventListener("click", () => avatarFile.click()));
+        avatarFile.addEventListener("change", () => {
+          const file = avatarFile.files && avatarFile.files[0];
+          avatarFile.value = "";
+          if (!file) return;
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+            FM.toast("Use a PNG, JPG or WebP image.", "warn");
+            return;
+          }
+          if (file.size > 8 * 1024 * 1024) {
+            FM.toast("That image is over 8 MB. Choose a smaller one.", "warn");
+            return;
+          }
+          openAvatarEditor(file, (dataUrl) => {
+            FM.setState({ user: { ...FM.state().user, avatar: dataUrl } });
+            FM.toast("Photo updated", "success", "Looking good.");
+            paint();
+          });
+        });
+      }
+      const avatarRemove = $("#avatar-remove", el);
+      if (avatarRemove) avatarRemove.addEventListener("click", async () => {
+        const ok = await FM.confirm({ title: "Remove profile photo?", message: "Your initials will be shown instead.", confirmLabel: "Remove photo", danger: true });
+        if (!ok) return;
+        FM.setState({ user: { ...FM.state().user, avatar: "" } });
+        FM.toast("Photo removed", "info");
+        paint();
+      });
+      const pwForm = $("#password-form", el);
+      if (pwForm) pwForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const current = $("#pw-current", el).value;
+        const next = $("#pw-new", el).value;
+        const confirm = $("#pw-confirm", el).value;
+        if (next !== confirm) {
+          FM.toast("The new passwords don’t match.", "warn");
+          return;
+        }
+        const res = await FM.auth.changePassword({ current, next });
+        if (!res.ok) {
+          FM.toast(res.error, "error");
+          return;
+        }
+        FM.toast("Password updated", "success", "Use the new password next time you sign in.");
+        paint();
+      });
       const signout = $("#signout-btn", el);
       if (signout) signout.addEventListener("click", async () => {
         const ok = await FM.confirm({
@@ -936,6 +1093,19 @@
       });
       const help = $("#help-btn", el);
       if (help) help.addEventListener("click", () => openHelp());
+      const clearDiva = $("#clear-diva", el);
+      if (clearDiva) clearDiva.addEventListener("click", async () => {
+        const ok = await FM.confirm({
+          title: "Clear saved DIVA answers?",
+          message: "The conversation saved on this device will be removed. Your items, trackers and preferences are not changed.",
+          confirmLabel: "Clear answers",
+          danger: true
+        });
+        if (!ok) return;
+        try { localStorage.removeItem("findmate.diva.v1"); } catch (e) {}
+        FM.toast("DIVA history cleared", "info", "The next chat starts fresh.");
+        paint();
+      });
       const privacy = $("#privacy-btn", el);
       if (privacy) privacy.addEventListener("click", () => openPrivacy());
       const reset = $("#reset-demo", el);
@@ -948,10 +1118,87 @@
         });
         if (!ok) return;
         FM.resetAll();
-        pendingTheme = FM.prefs.theme;
         FM.toast("Demo reset", "success", "Everything is back to the original demonstration data.");
         location.hash = "#/onboarding";
       });
+    }
+
+    function openAvatarEditor(file, onSave) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const m = FM.openModal(
+          `<div class="modal-head"><div><h2>Adjust your photo</h2><p>Drag to reposition, zoom to fit the circle.</p></div>
+            <button class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
+          <div class="modal-body">
+            <div class="avatar-editor-stage" id="avatar-stage" tabindex="0" aria-label="Photo position. Drag or use arrow keys.">
+              <canvas id="avatar-canvas" width="640" height="640"></canvas>
+            </div>
+            <div class="avatar-editor-controls">
+              <span class="hint">Zoom</span>
+              <input type="range" id="avatar-zoom" min="1" max="3" step="0.02" value="1" aria-label="Zoom photo" />
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn--ghost" data-close>Cancel</button>
+              <button class="btn" id="avatar-save">${icon("check")} Save photo</button>
+            </div>
+          </div>`,
+          { onClose: () => URL.revokeObjectURL(url) }
+        );
+        const canvas = $("#avatar-canvas", m.el);
+        const ctx = canvas.getContext("2d");
+        const stage = $("#avatar-stage", m.el);
+        const base = Math.max(640 / img.width, 640 / img.height);
+        let zoom = 1, ox = 0, oy = 0;
+        function draw() {
+          const s = base * zoom;
+          const w = img.width * s, h = img.height * s;
+          const maxX = (w - 640) / 2, maxY = (h - 640) / 2;
+          ox = Math.max(-maxX, Math.min(maxX, ox));
+          oy = Math.max(-maxY, Math.min(maxY, oy));
+          ctx.fillStyle = "#0b1622";
+          ctx.fillRect(0, 0, 640, 640);
+          ctx.drawImage(img, (640 - w) / 2 + ox, (640 - h) / 2 + oy, w, h);
+        }
+        draw();
+        let dragging = false, px = 0, py = 0;
+        stage.addEventListener("pointerdown", (e) => {
+          dragging = true; px = e.clientX; py = e.clientY;
+          stage.setPointerCapture(e.pointerId);
+        });
+        stage.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const k = 640 / stage.getBoundingClientRect().width;
+          ox += (e.clientX - px) * k;
+          oy += (e.clientY - py) * k;
+          px = e.clientX; py = e.clientY;
+          draw();
+        });
+        stage.addEventListener("pointerup", () => { dragging = false; });
+        stage.addEventListener("keydown", (e) => {
+          const step = 14;
+          if (e.key === "ArrowLeft") { ox -= step; draw(); e.preventDefault(); }
+          else if (e.key === "ArrowRight") { ox += step; draw(); e.preventDefault(); }
+          else if (e.key === "ArrowUp") { oy -= step; draw(); e.preventDefault(); }
+          else if (e.key === "ArrowDown") { oy += step; draw(); e.preventDefault(); }
+        });
+        $("#avatar-zoom", m.el).addEventListener("input", (e) => {
+          zoom = Number(e.target.value);
+          draw();
+        });
+        $("#avatar-save", m.el).addEventListener("click", () => {
+          const out = document.createElement("canvas");
+          out.width = 256; out.height = 256;
+          out.getContext("2d").drawImage(canvas, 0, 0, 256, 256);
+          onSave(out.toDataURL("image/jpeg", 0.85));
+          m.close();
+        });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        FM.toast("Couldn’t read that image file.", "error");
+      };
+      img.src = url;
     }
 
     function openHelp() {

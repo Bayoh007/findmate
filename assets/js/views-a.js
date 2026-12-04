@@ -5,7 +5,7 @@
   const {
     $, $$, icon, escapeHTML, uid, catImg, catLabel, deviceFor, deviceName,
     objectStatus, statusMeta, objBattery, needsAttention, addActivity, fmtTime,
-    timeAgo, greeting, firstName, batteryMeta, ROOMS, CATEGORIES, DEVICE_IMG
+    timeAgo, greeting, firstName, batteryMeta, objImg, ROOMS, CATEGORIES, DEVICE_IMG
   } = FM.helpers;
 
   const views = (window.FM.views = window.FM.views || {});
@@ -20,7 +20,7 @@
     const sm = statusMeta(objectStatus(obj));
     return `<article class="item-card">
       <div class="item-thumb">
-        <img src="${catImg(obj.category)}" alt="${escapeHTML(catLabel(obj.category))}" />
+        <img src="${objImg(obj)}" class="${obj.photo ? "item-photo" : ""}" alt="${escapeHTML(obj.photo ? obj.name : catLabel(obj.category))}" />
         <span class="badge ${sm.cls}">${sm.label}</span>
       </div>
       <div class="item-name"><strong>${escapeHTML(obj.name)}</strong><span>${catLabel(obj.category)}</span></div>
@@ -101,8 +101,14 @@
           <span class="hint">Only unassigned trackers are listed. Manage trackers on the Devices page.</span>
         </div>
         <div class="onb-preview-card" style="margin-top: 0">
-          <img id="item-preview" src="${catImg(editing ? obj.category : "keys")}" alt="" />
-          <div><strong id="item-preview-title">${catLabel(editing ? obj.category : "keys")}</strong><span>A category icon appears on the dashboard and find screen.</span></div>
+          <img id="item-preview" src="${editing ? objImg(obj) : catImg("keys")}" alt="" />
+          <div><strong id="item-preview-title">${editing && obj.photo ? escapeHTML(obj.name) : catLabel(editing ? obj.category : "keys")}</strong><span id="item-preview-hint">${editing && obj.photo ? "Your photo is shown across FindMate." : "Add a photo of the real object, or keep the category icon."}</span>
+            <div class="item-photo-actions">
+              <button type="button" class="btn btn--ghost btn--sm" id="item-photo-btn">${icon("camera")} ${editing && obj.photo ? "Change photo" : "Add photo"}</button>
+              ${editing && obj.photo ? `<button type="button" class="btn btn--ghost btn--sm" id="item-photo-remove">${icon("trash")} Remove</button>` : ""}
+              <input type="file" id="item-photo-file" accept="image/png,image/jpeg,image/webp" hidden />
+            </div>
+          </div>
         </div>
         <div class="modal-actions">
           ${editing ? `<button type="button" class="btn btn--ghost" data-delete style="color: var(--danger)">${icon("trash")} Delete item</button>` : ""}
@@ -115,9 +121,67 @@
     const form = $("#item-form", m.el);
     const nameInput = $("#item-name", m.el);
     const categorySel = $("#item-category", m.el);
+    let photo = editing && obj.photo ? obj.photo : "";
+
+    function paintPreview() {
+      $("#item-preview", m.el).src = photo || catImg(categorySel.value);
+      $("#item-preview-title", m.el).textContent = photo ? nameInput.value.trim() || "Your photo" : catLabel(categorySel.value);
+      $("#item-preview-hint", m.el).textContent = photo ? "Your photo is shown across FindMate." : "Add a photo of the real object, or keep the category icon.";
+      $("#item-photo-btn", m.el).innerHTML = `${icon("camera")} ${photo ? "Change photo" : "Add photo"}`;
+      let rm = $("#item-photo-remove", m.el);
+      if (photo && !rm) {
+        rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "btn btn--ghost btn--sm";
+        rm.id = "item-photo-remove";
+        rm.innerHTML = `${icon("trash")} Remove`;
+        rm.addEventListener("click", removePhoto);
+        $(".item-photo-actions", m.el).insertBefore(rm, $("#item-photo-file", m.el));
+      } else if (!photo && rm) {
+        rm.remove();
+      }
+      FM.hydrateIcons(m.el);
+    }
+    function removePhoto() {
+      photo = "";
+      paintPreview();
+    }
+    $("#item-photo-btn", m.el).addEventListener("click", () => $("#item-photo-file", m.el).click());
+    const rmBtn = $("#item-photo-remove", m.el);
+    if (rmBtn) rmBtn.addEventListener("click", removePhoto);
+    $("#item-photo-file", m.el).addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+        FM.toast("Unsupported image", "warn", "Choose a PNG, JPEG or WebP photo.");
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        FM.toast("Photo too large", "warn", "Keep photos under 8 MB.");
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const c = document.createElement("canvas");
+        c.width = c.height = 256;
+        const ctx = c.getContext("2d");
+        const s = Math.max(256 / img.width, 256 / img.height);
+        ctx.drawImage(img, (256 - img.width * s) / 2, (256 - img.height * s) / 2, img.width * s, img.height * s);
+        photo = c.toDataURL("image/jpeg", 0.85);
+        paintPreview();
+        FM.toast("Photo added", "success", "It will be saved with the item.");
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        FM.toast("Could not read that image", "warn");
+      };
+      img.src = url;
+    });
     categorySel.addEventListener("change", () => {
-      $("#item-preview", m.el).src = catImg(categorySel.value);
-      $("#item-preview-title", m.el).textContent = catLabel(categorySel.value);
+      paintPreview();
     });
     nameInput.addEventListener("input", () => {
       nameInput.removeAttribute("aria-invalid");
@@ -160,7 +224,7 @@
         if (oldDevice && oldDevice.id !== deviceId) oldDevice.objectId = null;
         const newDevice = st.devices.find((d) => d.id === deviceId);
         if (newDevice) newDevice.objectId = obj.id;
-        Object.assign(obj, { name, category, room, deviceId, lastSeen: room });
+        Object.assign(obj, { name, category, room, deviceId, photo, lastSeen: room });
         FM.save();
         FM.toast("Item updated", "success");
       } else {
@@ -170,6 +234,7 @@
           category,
           room,
           deviceId,
+          photo,
           battery: deviceId ? st.devices.find((d) => d.id === deviceId).battery : null,
           status: deviceId ? "connected" : "attention",
           lastSeen: room,
@@ -240,12 +305,23 @@
           <section class="card" aria-labelledby="dash-attn-title">
             <div class="card-head"><h3 id="dash-attn-title">Needs attention</h3><span class="badge ${attention.length ? "badge--warn" : "badge--ok"}">${attention.length ? attention.length + " items" : "All good"}</span></div>
             ${attention.length
-              ? `<div class="alert-list">${attention.slice(0, 4).map((o) => `<div class="alert-row"><img src="${catImg(o.category)}" alt="" /><div class="alert-copy"><strong>${escapeHTML(o.name)}</strong><span>${escapeHTML(attentionReason(o))}</span></div><a class="btn btn--ghost btn--sm" href="#/find?id=${o.id}">Find</a></div>`).join("")}</div>`
+              ? `<div class="alert-list">${attention.slice(0, 4).map((o) => `<div class="alert-row"><img src="${objImg(o)}" alt="" /><div class="alert-copy"><strong>${escapeHTML(o.name)}</strong><span>${escapeHTML(attentionReason(o))}</span></div><a class="btn btn--ghost btn--sm" href="#/find?id=${o.id}">Find</a></div>`).join("")}</div>`
               : `<div class="empty" style="padding: 1.4rem 1rem; border: 0; background: transparent"><span class="empty-icon" style="background: var(--success-soft); color: var(--success)">${icon("check")}</span><strong>Everything is reporting in</strong><p>Batteries are healthy and all trackers are connected.</p></div>`}
           </section>
           <section class="card" aria-labelledby="dash-recent-title">
             <div class="card-head"><h3 id="dash-recent-title">Recent activity</h3><a class="link-arrow" href="#/activity">All ${icon("arrow-right")}</a></div>
-            ${recent.length ? `<div class="activity-list">${recent.map((a) => `<div class="activity-item"><img src="${catImg((objects.find((o) => o.id === a.objectId) || {}).category || "keys")}" alt="" /><div class="a-copy"><strong>${escapeHTML(a.name)}</strong><span>${a.result === "found" ? "Found" : "Stopped"} · ${escapeHTML(a.room || "")}</span></div><time datetime="${new Date(a.ts).toISOString()}">${timeAgo(a.ts)}</time></div>`).join("")}</div>` : `<p class="hint">No finds yet. Your search history will appear here.</p>`}
+            ${recent.length ? `<div class="activity-list">${recent.map((a) => `<div class="activity-item"><img src="${objImg(objects.find((o) => o.id === a.objectId) || { category: "keys" })}" alt="" /><div class="a-copy"><strong>${escapeHTML(a.name)}</strong><span>${a.result === "found" ? "Found" : "Stopped"} · ${escapeHTML(a.room || "")}</span></div><time datetime="${new Date(a.ts).toISOString()}">${timeAgo(a.ts)}</time></div>`).join("")}</div>` : `<p class="hint">No finds yet. Your search history will appear here.</p>`}
+          </section>
+          <section class="map-promo" aria-labelledby="map-promo-title">
+            <div class="map-promo-copy">
+              <h3 id="map-promo-title">${icon("map")} Home map</h3>
+              <p>See every room at a glance and where your things were last detected.</p>
+              <a class="btn btn--ghost btn--sm" href="#/map">Open the map ${icon("arrow-right")}</a>
+            </div>
+            <div class="map-promo-mini" aria-hidden="true">
+              <span class="mp-room mp-a"></span><span class="mp-room mp-b"></span><span class="mp-room mp-c"></span><span class="mp-room mp-d"></span>
+              <span class="mp-dot mp-dot--1"></span><span class="mp-dot mp-dot--2"></span><span class="mp-dot mp-dot--3"></span>
+            </div>
           </section>
           <section class="quickfind" aria-labelledby="quickfind-title">
             <h3 id="quickfind-title">Misplaced something?</h3>
@@ -415,7 +491,7 @@
               <span class="radar-ring r4"></span><span class="radar-ring r3"></span><span class="radar-ring r2"></span><span class="radar-ring r1"></span>
               <span class="radar-sweep"></span>
               <span class="radar-pulse"></span><span class="radar-pulse p2"></span>
-              <div class="radar-core" id="radar-core"><img src="${catImg(object.category)}" alt="${escapeHTML(object.name)}" /></div>
+              <div class="radar-core" id="radar-core"><img src="${objImg(object)}" alt="${escapeHTML(object.name)}" /></div>
             </div>
             <div class="find-readout">
               <div class="find-state" id="find-state">${PROX[0].label}</div>
@@ -428,7 +504,7 @@
           <div class="find-panel">
             <section class="card">
               <div class="find-object">
-                <img src="${catImg(object.category)}" alt="" />
+                <img src="${objImg(object)}" alt="" />
                 <div style="min-width:0"><h2>${escapeHTML(object.name)}</h2><p>${catLabel(object.category)} · ${escapeHTML(object.room)}</p></div>
                 <span class="badge ${statusMeta(status).cls}" style="margin-left:auto">${statusMeta(status).label}</span>
               </div>
@@ -436,6 +512,7 @@
                 <span>Tracker: <strong>${escapeHTML(device ? device.name : "None assigned")}</strong></span>
                 <span id="find-battery">${device ? `<span class="battery-pill ${device.battery <= 20 ? "low" : device.battery <= 35 ? "mid" : ""}">${icon("battery")} ${device.battery}%</span>` : "—"}</span>
               </div>
+              <a class="link-arrow" style="margin-top:0.7rem" href="#/map?focus=${encodeURIComponent(object.id)}">${icon("map")} View on home map ${icon("arrow-right")}</a>
             </section>
             <section class="card">
               <div class="card-head"><h3>Proximity</h3><span class="badge badge--muted" id="prox-badge">Not started</span></div>
@@ -1011,7 +1088,7 @@
                   <div class="field">
                     <label for="auth-password">Password</label>
                     <div class="auth-password">
-                      <input class="input" id="auth-password" name="password" type="password" autocomplete="${isSignup ? "new-password" : "current-password"}" placeholder="${isSignup ? "At least 6 characters" : "Your password"}" required />
+                      <input class="input" id="auth-password" name="password" type="password" autocomplete="${isSignup ? "new-password" : "current-password"}" placeholder="${isSignup ? "8+ chars, upper, lower & a number" : "Your password"}" required />
                       <button type="button" class="auth-reveal" data-reveal aria-label="Show password" aria-pressed="false">Show</button>
                     </div>
                   </div>
@@ -1103,8 +1180,9 @@
           return showError("That email address doesn’t look right. Check it and try again.", emailInput);
         }
         if (!password) return showError("Please enter your password.", passInput);
-        if (isSignup && password.length < 6) {
-          return showError("Use at least 6 characters for your password.", passInput);
+        if (isSignup) {
+          const issue = FM.helpers.passwordIssue(password);
+          if (issue) return showError(issue, passInput);
         }
 
         submitBtn.disabled = true;

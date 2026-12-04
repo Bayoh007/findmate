@@ -153,4 +153,144 @@
       prev.click();
     }
   });
+
+  /* ============================================================
+     Fun & interactive motion layer (respects Reduce Motion)
+     ============================================================ */
+  const motionOK = !FM.prefs.reduceMotion;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+
+  /* scroll reveals */
+  if (motionOK && "IntersectionObserver" in window) {
+    const revealTargets = $$(".section-head, .step-card, .tech-card, .a11y-card, .faq-item, .tracker-panel, .demo-panel, .objects-head, .a11y-foot");
+    revealTargets.forEach((n, i) => {
+      n.setAttribute("data-reveal", "");
+      n.style.setProperty("--reveal-delay", (i % 4) * 70 + "ms");
+    });
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add("is-in");
+            io.unobserve(en.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+    revealTargets.forEach((n) => io.observe(n));
+  }
+
+  /* hero pointer parallax */
+  const deviceStage = $(".device-stage");
+  const hero = $(".hero");
+  if (motionOK && finePointer && deviceStage && hero) {
+    let raf = null;
+    let tx = 0, ty = 0;
+    hero.addEventListener("pointermove", (e) => {
+      const r = deviceStage.getBoundingClientRect();
+      tx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+      ty = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          deviceStage.style.setProperty("--px", tx.toFixed(3));
+          deviceStage.style.setProperty("--py", ty.toFixed(3));
+          raf = null;
+        });
+      }
+    });
+    hero.addEventListener("pointerleave", () => {
+      deviceStage.style.setProperty("--px", "0");
+      deviceStage.style.setProperty("--py", "0");
+    });
+  }
+
+  /* count-up stats */
+  const stats = $(".stats");
+  if (motionOK && stats && "IntersectionObserver" in window) {
+    const counters = [
+      { el: $$(".stat strong", stats)[0], end: 10000, fmt: (v) => Math.round(v).toLocaleString("en-US") + "+" },
+      { el: $$(".stat strong", stats)[2], end: 4.8, fmt: (v) => v.toFixed(1) + " / 5" }
+    ].filter((c) => c.el);
+    const cio = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        cio.disconnect();
+        const t0 = performance.now();
+        const dur = 1400;
+        (function step(now) {
+          const p = Math.min(1, (now - t0) / dur);
+          const ease = 1 - Math.pow(1 - p, 3);
+          counters.forEach((c) => (c.el.textContent = c.fmt(c.end * ease)));
+          if (p < 1) requestAnimationFrame(step);
+        })(t0);
+      },
+      { threshold: 0.4 }
+    );
+    cio.observe(stats);
+  }
+
+  /* click the tracker → radar ping + sound */
+  const deviceImg = $(".hero-device");
+  if (deviceImg && deviceStage) {
+    deviceImg.setAttribute("role", "button");
+    deviceImg.setAttribute("tabindex", "0");
+    deviceImg.setAttribute("aria-label", "Ping the FindMate tracker (simulated)");
+    deviceImg.style.cursor = "pointer";
+    let pings = 0;
+    function ping() {
+      pings++;
+      const ring = document.createElement("span");
+      ring.className = "hero-ping";
+      deviceStage.appendChild(ring);
+      ring.addEventListener("animationend", () => ring.remove());
+      if (!motionOK) setTimeout(() => ring.remove(), 600);
+      FM.sound.tracker("chirp");
+      FM.vibrate(25);
+      if (pings === 1) FM.toast("Tracker pinged", "info", "That chirp is simulated — try the live demo below.");
+    }
+    deviceImg.addEventListener("click", ping);
+    deviceImg.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        ping();
+      }
+    });
+  }
+
+  /* object tiles: gentle float + hover tilt */
+  if (motionOK) {
+    $$(".object-tile").forEach((tile, i) => {
+      tile.classList.add("is-floating");
+      tile.style.setProperty("--float-delay", (i % 8) * 0.45 + "s");
+      if (!finePointer) return;
+      tile.addEventListener("pointermove", (e) => {
+        const r = tile.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        tile.style.setProperty("--tilt-x", (y * -7).toFixed(2) + "deg");
+        tile.style.setProperty("--tilt-y", (x * 9).toFixed(2) + "deg");
+      });
+      tile.addEventListener("pointerleave", () => {
+        tile.style.setProperty("--tilt-x", "0deg");
+        tile.style.setProperty("--tilt-y", "0deg");
+      });
+    });
+  }
+
+  /* magnetic hero buttons */
+  if (motionOK && finePointer) {
+    $$(".hero-actions .btn").forEach((btn) => {
+      btn.classList.add("is-magnetic");
+      btn.addEventListener("pointermove", (e) => {
+        const r = btn.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width - 0.5) * 8;
+        const y = ((e.clientY - r.top) / r.height - 0.5) * 6;
+        btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      });
+      btn.addEventListener("pointerleave", () => {
+        btn.style.transform = "";
+      });
+    });
+  }
 })();

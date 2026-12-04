@@ -10,6 +10,8 @@
     dashboard: ["Dashboard", "Your home, at a glance"],
     items: ["My Items", "Register, edit and assign trackers"],
     find: ["Find an Item", "Approximate proximity guidance"],
+    map: ["Home Map", "Where everything was last detected"],
+    diva: ["DIVA AI", "Your smart FindMate assistant"],
     devices: ["Devices", "Manage simulated trackers"],
     activity: ["Activity History", "Every search and result"],
     accessibility: ["Accessibility", "Support that actually works"],
@@ -51,7 +53,11 @@
       .toUpperCase();
     const avatar = $("#avatar-link");
     if (avatar) {
-      avatar.textContent = initials || "FM";
+      if (state.user.avatar) {
+        avatar.innerHTML = `<img src="${state.user.avatar}" alt="" />`;
+      } else {
+        avatar.textContent = initials || "FM";
+      }
       avatar.setAttribute("aria-label", `Account settings for ${state.user.name}`);
     }
 
@@ -68,7 +74,7 @@
       navCount.textContent = deviceAlerts;
     }
 
-    /* sidebar device summary */
+    /* sidebar device summary + sign out */
     const foot = $("#sidebar-foot");
     if (foot) {
       const primary = state.devices[0];
@@ -79,8 +85,21 @@
         </div>
         <span class="sim-chip">${icon("info")} Simulation</span>
         <a class="btn btn--soft btn--sm" href="#/devices">Manage devices</a>
-      </div>`;
+      </div>
+      <button class="sidebar-signout" id="sidebar-signout">${icon("logout")} Sign out</button>`;
       FM.hydrateIcons(foot);
+      $("#sidebar-signout", foot).addEventListener("click", async () => {
+        const ok = await FM.confirm({
+          title: "Sign out of FindMate?",
+          message: "You’ll return to the sign-in screen. Your objects, trackers and preferences stay saved in this browser.",
+          confirmLabel: "Sign out",
+          danger: true
+        });
+        if (!ok) return;
+        FM.auth.signOut();
+        FM.toast("Signed out", "info", "You can sign back in any time.");
+        location.hash = "#/auth?mode=login";
+      });
     }
   }
 
