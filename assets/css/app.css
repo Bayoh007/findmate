@@ -3133,6 +3133,63 @@ body.large-controls .switch input:checked + .track::after {
   min-height: 42px;
   font-size: 0.85rem;
 }
+.assistant-mic {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.assistant-mic:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.assistant-mic:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.assistant-mic .icon {
+  width: 18px;
+  height: 18px;
+}
+.assistant-mic.is-listening {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.assistant-mic.is-listening::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 16px;
+  border: 2px solid var(--accent);
+  animation: assistant-pulse 1.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes assistant-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.96);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+.assistant-panel.is-listening .assistant-form .input {
+  border-color: var(--accent);
+}
 .assistant-send {
   width: 42px;
   height: 42px;
@@ -3229,6 +3286,13 @@ body.large-controls .switch input:checked + .track::after {
     scroll-behavior: auto;
   }
   .assistant-fab {
+    transition: none;
+  }
+  .assistant-mic.is-listening::after {
+    animation: none;
+    opacity: 0.45;
+  }
+  .assistant-mic {
     transition: none;
   }
 }

@@ -17,10 +17,20 @@
   let quickEl;
   let input;
   let speakBtn;
+  let micBtn;
   let panelOpen = false;
   let typingTimer = null;
+  let autoTimer = null;
   let mounted = false;
   let observer = null;
+
+  let recognition = null;
+  let listening = false;
+  let voiceHeld = false;
+  let voiceTranscript = "";
+  let voicePrefix = "";
+  let voiceError = "";
+  let voiceCancelled = false;
 
   /* ---------- helpers ---------- */
   function normalize(text) {
@@ -514,7 +524,7 @@
     history = [
       {
         role: "bot",
-        html: `Hi ${escapeHTML(firstName())} — I’m your FindMate guide. I can find an item, pair a tracker or take you anywhere in the app. What would you like to do?`
+        html: `Hi ${escapeHTML(firstName())} — I’m your FindMate guide. Type a request, or hold the mic and speak. What would you like to do?`
       }
     ];
     renderLog();
@@ -542,10 +552,12 @@
     if (el) el.remove();
   }
 
-  function ask(text) {
+  function ask(text, opts) {
+    const voice = !!(opts && opts.voice);
     if (!panelOpen) openPanel();
     const clean = String(text || "").trim();
     if (!clean) return;
+    clearTimeout(autoTimer);
     push({ role: "user", text: clean });
     input.value = "";
     showTyping();
@@ -565,6 +577,14 @@
       push({ role: "bot", html: answerObj.html, actions: answerObj.actions });
       if (FM.prefs.voiceGuidance) {
         FM.voice.speak(answerObj.speech || stripTags(answerObj.html));
+      }
+      if (voice && shouldAutoRun(clean) && answerObj.actions && answerObj.actions.length) {
+        const primary = answerObj.actions[0];
+        autoTimer = setTimeout(() => {
+          if (!panelOpen) return;
+          if (primary.href) go(primary.href, primary.click || "");
+          else if (primary.do && DO_ACTIONS[primary.do]) DO_ACTIONS[primary.do]();
+        }, FM.prefs.reduceMotion ? 350 : 900);
       }
     }, FM.prefs.reduceMotion ? 120 : 520);
   }
@@ -603,6 +623,134 @@
     speakBtn.innerHTML = icon(on ? "sound" : "mute");
   }
 
+  /* ---------- push-to-talk ---------- */
+  const AUTO_RUN = /^(open|go|go to|show|show me|take me|navigate|launch|find|locate|switch|turn on|turn off|enable|disable|add|register|pair)\b/;
+  const AUTO_RUN_BLOCKED = /sign out|log out|reset|delete|clear/;
+
+  function shouldAutoRun(text) {
+    const t = normalize(text);
+    return AUTO_RUN.test(t) && !AUTO_RUN_BLOCKED.test(t);
+  }
+
+  function setListening(on) {
+    listening = on;
+    if (!micBtn) return;
+    micBtn.classList.toggle("is-listening", on);
+    micBtn.setAttribute("aria-pressed", String(on));
+    micBtn.setAttribute("aria-label", on ? "Listening — release to send" : "Hold to speak");
+    micBtn.title = on ? "Release to send" : "Hold to speak, release to send";
+    if (panel) panel.classList.toggle("is-listening", on);
+    input.placeholder = on ? "Listening… release to send" : "Ask me to find or navigate…";
+  }
+
+  function startListening() {
+    if (listening) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      reply("Voice input isn’t available in this browser. Chrome and Edge support it — you can type your request here instead.");
+      FM.srStatus("Voice input is not available in this browser.");
+      return;
+    }
+    clearTimeout(autoTimer);
+    voiceTranscript = "";
+    voiceError = "";
+    voiceCancelled = false;
+    voicePrefix = input.value.trim();
+    let rec;
+    try {
+      rec = new SR();
+    } catch (err) {
+      reply("Voice input couldn’t start. Please try again, or type your request.");
+      return;
+    }
+    recognition = rec;
+    rec.lang = navigator.language || "en-US";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => {
+      if (voiceCancelled) return;
+      setListening(true);
+      FM.srStatus("Listening. Speak now, then release the button to send.");
+    };
+    rec.onresult = (event) => {
+      if (voiceCancelled) return;
+      let interim = "";
+      const results = event.results || [];
+      for (let i = event.resultIndex || 0; i < results.length; i++) {
+        const result = results[i];
+        const text = (result && result[0] && result[0].transcript) || "";
+        if (result && result.isFinal) voiceTranscript += " " + text;
+        else interim += " " + text;
+      }
+      const preview = `${voiceTranscript} ${interim}`.trim();
+      if (preview) input.value = voicePrefix ? `${voicePrefix} ${preview}` : preview;
+    };
+    rec.onerror = (event) => {
+      voiceError = (event && event.error) || "unknown";
+    };
+    rec.onend = () => {
+      const cancelled = voiceCancelled;
+      const spoken = voiceTranscript.trim();
+      recognition = null;
+      setListening(false);
+      if (cancelled) return;
+      if (spoken) {
+        input.value = "";
+        ask(voicePrefix ? `${voicePrefix} ${spoken}` : spoken, { voice: true });
+        return;
+      }
+      input.value = voicePrefix;
+      if (voiceError === "not-allowed" || voiceError === "service-not-allowed") {
+        reply("I can’t access the microphone. Allow microphone access in your browser, or type your request instead.");
+        FM.srStatus("Microphone access was blocked.");
+      } else if (voiceError === "audio-capture") {
+        reply("No microphone was found. You can type your request instead.");
+      } else if (voiceError === "no-speech") {
+        reply("I didn’t hear anything. Hold the mic, speak, then release.");
+      } else if (voiceError) {
+        reply("I couldn’t use the microphone just now. Try again, or type your request.");
+      } else {
+        reply("I didn’t catch that. Hold the mic, speak clearly, then release.");
+      }
+    };
+    setListening(true);
+    try {
+      rec.start();
+    } catch (err) {
+      recognition = null;
+      setListening(false);
+      reply("Voice input couldn’t start. Please try again, or type your request.");
+    }
+  }
+
+  function stopListening() {
+    if (!recognition) {
+      if (listening) setListening(false);
+      return;
+    }
+    try {
+      recognition.stop();
+    } catch (err) {
+      try {
+        recognition.abort();
+      } catch (e) {}
+    }
+  }
+
+  function cancelListening() {
+    clearTimeout(autoTimer);
+    if (!recognition && !listening) return;
+    voiceCancelled = true;
+    const rec = recognition;
+    recognition = null;
+    try {
+      if (rec) rec.abort();
+    } catch (e) {}
+    setListening(false);
+    input.value = "";
+  }
+
   function openPanel(focus = true) {
     if (!mounted || !isAvailable()) return;
     if (!history.length) welcome();
@@ -620,6 +768,8 @@
 
   function closePanel(returnFocus = true) {
     if (!mounted) return;
+    cancelListening();
+    clearTimeout(autoTimer);
     panelOpen = false;
     panel.hidden = true;
     root.classList.remove("is-open");
@@ -638,6 +788,8 @@
 
   function clearConversation() {
     clearTimeout(typingTimer);
+    cancelListening();
+    clearTimeout(autoTimer);
     hideTyping();
     welcome();
     renderSuggestions();
@@ -698,9 +850,11 @@
         <form class="assistant-form" id="assistant-form">
           <label class="sr-only" for="assistant-input">Ask the assistant</label>
           <input class="input" id="assistant-input" type="text" autocomplete="off" placeholder="Ask me to find or navigate…" />
+          <span class="sr-only" id="assistant-mic-hint">Hold the microphone button to speak, then release to send. Your browser may ask for microphone permission.</span>
+          <button class="assistant-mic" id="assistant-mic" type="button" aria-label="Hold to speak" aria-pressed="false" aria-describedby="assistant-mic-hint" title="Hold to speak, release to send">${icon("mic")}</button>
           <button class="assistant-send" type="submit" aria-label="Send message">${icon("send")}</button>
         </form>
-        <p class="assistant-foot">Press <kbd>Ctrl</kbd> + <kbd>/</kbd> to open. Replies are pre-written for this prototype.</p>
+        <p class="assistant-foot">Hold the <strong>mic</strong> to speak, release to send · <kbd>Ctrl</kbd> + <kbd>/</kbd> opens the assistant</p>
       </section>`;
     document.body.appendChild(root);
 
@@ -710,6 +864,7 @@
     quickEl = $("#assistant-quick", root);
     input = $("#assistant-input", root);
     speakBtn = $("#assistant-voice", root);
+    micBtn = $("#assistant-mic", root);
     mounted = true;
 
     fab.addEventListener("click", () => openPanel());
@@ -726,6 +881,32 @@
       e.preventDefault();
       ask(input.value);
     });
+
+    micBtn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      try {
+        micBtn.setPointerCapture(e.pointerId);
+      } catch (err) {}
+      startListening();
+    });
+    micBtn.addEventListener("pointerup", (e) => {
+      e.preventDefault();
+      stopListening();
+    });
+    micBtn.addEventListener("pointercancel", stopListening);
+    micBtn.addEventListener("keydown", (e) => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault();
+      if (!e.repeat) startListening();
+    });
+    micBtn.addEventListener("keyup", (e) => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      e.preventDefault();
+      stopListening();
+    });
+    micBtn.addEventListener("blur", stopListening);
+    micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 
     logEl.addEventListener("click", (e) => {
       const hrefBtn = e.target.closest("[data-ahref]");
