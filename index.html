@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-accent="teal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindMate — Smart Home Object Tracker</title>
+  <meta name="description" content="FindMate helps you locate the things that matter with smart, accessible proximity tracking. An interactive HCI demonstration prototype." />
+  <meta name="theme-color" content="#fbfdfe" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z' fill='none' stroke='%23087f9b' stroke-width='2'/%3E%3Ccircle cx='12' cy='9.3' r='2.2' fill='%23087f9b'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem("findmate.v1") || "{}");
+        var p = s.prefs || {};
+        var theme = p.theme || "light";
+        var dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var h = document.documentElement;
+        h.dataset.theme = dark ? "dark" : "light";
+        h.dataset.accent = p.accent || "teal";
+        h.dataset.contrast = p.highContrast ? "high" : "normal";
+        h.dataset.motion = p.reduceMotion ? "reduce" : "full";
+        if (p.fontScale) h.style.fontSize = (16 * p.fontScale) / 100 + "px";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="landing">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="landing-nav" id="site-nav">
+    <div class="container nav-inner">
+      <a class="logo" href="index.html" aria-label="FindMate home">
+        <span class="logo-mark"><span data-icon="logo"></span></span>
+        FindMate
+      </a>
+      <nav class="landing-links" aria-label="Primary">
+        <a href="#tracker">Products</a>
+        <a href="#technology">Technology</a>
+        <a href="#how">How It Works</a>
+        <a href="#" data-story>Our Story</a>
+        <a href="#faq">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" data-search-open="" aria-label="Search objects" title="Search objects">
+          <span data-icon="search"></span>
+        </button>
+        <a class="icon-btn" href="app.html#/dashboard" aria-label="Open dashboard" title="Open dashboard">
+          <span data-icon="user"></span>
+        </a>
+        <button class="icon-btn" data-theme-toggle aria-label="Switch theme" title="Switch theme"></button>
+        <a class="btn btn--nav" href="app.html#/onboarding" data-start-link>
+          Get Started <span data-icon="arrow-right"></span>
+        </a>
+        <button class="icon-btn nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span data-icon="menu"></span>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-menu container" id="mobile-menu">
+      <a href="#tracker">Products <span data-icon="arrow-right"></span></a>
+      <a href="#technology">Technology <span data-icon="arrow-right"></span></a>
+      <a href="#how">How It Works <span data-icon="arrow-right"></span></a>
+      <a href="#" data-story>Our Story <span data-icon="arrow-right"></span></a>
+      <a href="#faq">Support <span data-icon="arrow-right"></span></a>
+      <a class="btn" href="app.html#/onboarding" data-start-link>Get Started <span data-icon="arrow-right"></span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="hero-chip"><span class="dot" style="background: var(--accent)"></span> Smart Home Tracker</span>
+          <h1>Your Everyday<br />Essentials.<br /><span class="accent">Always Within Reach.</span></h1>
+          <p class="hero-sub">FindMate helps you locate the things that matter, making everyday life simpler through smart tracking and accessible technology.</p>
+          <div class="hero-actions">
+            <a class="btn btn--lg" href="#tracker">Explore FindMate <span data-icon="arrow-right"></span></a>
+            <button class="btn btn--ghost btn--lg btn--play" data-how-modal>
+              <span class="play-circle"><span data-icon="play"></span></span> See How It Works
+            </button>
+          </div>
+          <div class="hero-features">
+            <div class="hero-feature">
+              <span data-icon="target"></span>
+              <div><strong>Smart Object Tracking</strong><span>Locate your items in seconds.</span></div>
+            </div>
+            <div class="hero-feature">
+              <span data-icon="waves"></span>
+              <div><strong>Real-Time Proximity</strong><span>See how close you are, instantly.</span></div>
+            </div>
+            <div class="hero-feature">
+              <span data-icon="users"></span>
+              <div><strong>Designed for Everyone</strong><span>Accessible, intuitive and easy to use.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-stage" aria-hidden="false">
+          <span class="orbit orbit--1"></span>
+          <span class="orbit orbit--2"></span>
+          <span class="orbit orbit--3"></span>
+          <span class="orbit-dot orbit-dot--a"></span>
+          <span class="orbit-dot orbit-dot--b"></span>
+          <span class="orbit-dot orbit-dot--c"></span>
+          <span class="orbit-dot orbit-dot--d"></span>
+          <div class="hero-badge hero-badge--bt"><span data-icon="bluetooth"></span></div>
+          <div class="hero-badge hero-badge--pin"><span data-icon="pin"></span></div>
+          <img class="hero-device-glow" src="assets/img/device.png" alt="" aria-hidden="true" width="620" height="695" />
+          <img class="hero-device" src="assets/img/device.png" alt="The FindMate white square Bluetooth tracking device with a black loop clip" width="620" height="695" />
+        </div>
+      </div>
+
+      <div class="container stats-wrap">
+        <div class="stats" role="list" aria-label="FindMate highlights">
+          <div class="stat" role="listitem">
+            <span data-icon="users"></span>
+            <div><strong>10,000+</strong><span>Happy Users</span></div>
+          </div>
+          <div class="stat" role="listitem">
+            <span data-icon="shield"></span>
+            <div><strong>Privacy First</strong><span>Your data stays yours</span></div>
+          </div>
+          <div class="stat" role="listitem">
+            <span data-icon="star"></span>
+            <div><strong>4.8 / 5</strong><span>User Rating</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Everyday objects -->
+    <section class="section objects-section" id="objects">
+      <div class="container">
+        <div class="objects-head">
+          <span class="eyebrow">Built for what matters</span>
+          <h2>Track the things you don’t want to lose.</h2>
+        </div>
+        <div class="carousel-wrap">
+          <button class="carousel-btn carousel-btn--left" id="objects-prev" aria-label="Scroll objects left">
+            <span data-icon="chevron-left"></span>
+          </button>
+          <div class="carousel" id="objects-carousel" tabindex="0" aria-label="Everyday objects FindMate can track">
+            <a class="object-tile" href="app.html#/find?id=o-remote"><img src="assets/img/remote.png" alt="" /><strong>Remote</strong></a>
+            <a class="object-tile" href="app.html#/find?id=o-phone"><img src="assets/img/phone.png" alt="" /><strong>Phone</strong></a>
+            <a class="object-tile" href="app.html#/find?id=o-watch"><img src="assets/img/watch.png" alt="" /><strong>Watch</strong></a>
+            <a class="object-tile" href="app.html#/find?id=o-keys"><img src="assets/img/keys.png" alt="" /><strong>Keys</strong></a>
+            <a class="object-tile" href="app.html#/find?id=o-wallet"><img src="assets/img/wallet.png" alt="" /><strong>Wallet</strong></a>
+            <a class="object-tile" href="app.html#/find?id=o-bag"><img src="assets/img/bag.png" alt="" /><strong>Bags</strong></a>
+            <a class="object-tile" href="app.html#/items"><img src="assets/img/teddy.png" alt="" /><strong>Teddy</strong></a>
+            <a class="object-tile object-tile--more" href="app.html#/items">
+              <span class="more-orb"><span data-icon="plus"></span></span>
+              <strong>And More</strong>
+            </a>
+          </div>
+          <button class="carousel-btn carousel-btn--right" id="objects-next" aria-label="Scroll objects right">
+            <span data-icon="chevron-right"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section how" id="how">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">How FindMate works</span>
+          <h2>From misplaced to found, in three simple steps.</h2>
+          <p>No complicated setup and no technical knowledge required. Just attach a tracker, open the app and follow the signal.</p>
+        </div>
+        <div class="how-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Attach your tracker</h3>
+            <p>Clip a FindMate tracker to your keys, slip one into your wallet or drop one into a bag. It’s small enough to forget about.</p>
+            <span class="step-meta"><span data-icon="tracker"></span> 34 × 34 × 8 mm</span>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Register the object</h3>
+            <p>Give the item a name, choose a category and assign a room. Add a photo-friendly icon so every item is easy to recognise.</p>
+            <span class="step-meta"><span data-icon="plus"></span> Takes under a minute</span>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Follow the proximity</h3>
+            <p>Open FindMate and tap Find. The app shows an approximate distance, a signal meter and a room, then rings the tracker to guide you in.</p>
+            <span class="step-meta"><span data-icon="waves"></span> Approximate, room-level guidance</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meet the tracker -->
+    <section class="section" id="tracker">
+      <div class="container">
+        <div class="tracker-panel">
+          <div>
+            <span class="eyebrow">Meet the FindMate Tracker</span>
+            <h2>Small enough to go unnoticed. Loud enough to be found.</h2>
+            <p>One thoughtfully designed device for all the things you carry through your day. A single button, a clear speaker and a loop that fits almost anywhere.</p>
+            <div class="spec-grid">
+              <div class="spec"><strong>Up to 6 months</strong><span>Replaceable battery life</span></div>
+              <div class="spec"><strong>Bluetooth 5.3</strong><span>Reliable 120 m open-air range</span></div>
+              <div class="spec"><strong>82 dB speaker</strong><span>Audible in the next room</span></div>
+              <div class="spec"><strong>IP55 rated</strong><span>Everyday splash resistant</span></div>
+            </div>
+            <span class="sim-note"><span data-icon="info"></span> Specifications reflect a concept device. This prototype simulates all tracking.</span>
+          </div>
+          <div class="tracker-visual">
+            <img src="assets/img/device.png" alt="FindMate tracker with its black loop clip, round button and speaker grille" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technology -->
+    <section class="section" id="technology" style="padding-top: 1rem">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Intelligent tracking technology</span>
+          <h2>Simple on the surface. Thoughtful underneath.</h2>
+          <p>FindMate pairs everyday Bluetooth proximity with a clear, accessible app experience — designed to be honest about what it can and cannot do.</p>
+        </div>
+        <div class="tech-grid">
+          <article class="tech-card">
+            <span class="tech-icon"><span data-icon="bluetooth"></span></span>
+            <h3>Room-level proximity</h3>
+            <p>The tracker reports signal strength to the app. FindMate translates that into four easy states — far away, getting closer, very close and found.</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-icon"><span data-icon="sync"></span></span>
+            <h3>Everything in sync</h3>
+            <p>Objects, trackers and recent finds live together in one dashboard. Last-detected rooms and battery levels stay up to date as you use the app.</p>
+          </article>
+          <article class="tech-card">
+            <span class="tech-icon"><span data-icon="shield"></span></span>
+            <h3>Private by design</h3>
+            <p>Your object list and location history stay on your device in this prototype. No account, no cloud storage and no tracking of you.</p>
+          </article>
+        </div>
+        <p class="disclaimer"><span data-icon="info"></span> FindMate does not claim centimetre-accurate indoor positioning. Bluetooth signal strength is approximate and can be affected by walls, furniture and interference. This demonstration website simulates all device behaviour.</p>
+      </div>
+    </section>
+
+    <!-- Accessibility -->
+    <section class="section a11y-section" id="accessibility">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Accessibility for everyone</span>
+          <h2>Built to include, not to exclude.</h2>
+          <p>One app, many ways to use it. Combine any preferences you need — FindMate adapts to you, not the other way around.</p>
+        </div>
+        <div class="a11y-grid">
+          <article class="a11y-card">
+            <span class="tech-icon"><span data-icon="eye"></span></span>
+            <h3>Blind &amp; low vision</h3>
+            <ul>
+              <li>Screen-reader compatible labels</li>
+              <li>Spoken proximity feedback</li>
+              <li>High contrast and large text</li>
+              <li>Voice-guided navigation</li>
+            </ul>
+          </article>
+          <article class="a11y-card">
+            <span class="tech-icon"><span data-icon="bell"></span></span>
+            <h3>Deaf &amp; hard of hearing</h3>
+            <ul>
+              <li>Visual alerts instead of sound-only</li>
+              <li>Flashing notification option</li>
+              <li>Captions for spoken guidance</li>
+              <li>Clear signal and distance indicators</li>
+            </ul>
+          </article>
+          <article class="a11y-card">
+            <span class="tech-icon"><span data-icon="text"></span></span>
+            <h3>Non-speaking users</h3>
+            <ul>
+              <li>Complete touch-only control</li>
+              <li>Text search and preset commands</li>
+              <li>Large, forgiving controls</li>
+              <li>No mandatory voice input</li>
+            </ul>
+          </article>
+          <article class="a11y-card">
+            <span class="tech-icon"><span data-icon="users"></span></span>
+            <h3>Everyone else too</h3>
+            <ul>
+              <li>A calm, simple dashboard</li>
+              <li>One-tap finding</li>
+              <li>Clear connection information</li>
+              <li>Simple Mode to reduce clutter</li>
+            </ul>
+          </article>
+        </div>
+        <div class="a11y-foot">
+          <span>Every preference can be combined and changed at any time.</span>
+          <a class="link-arrow" href="app.html#/accessibility">Open accessibility settings <span data-icon="arrow-right"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Demonstration -->
+    <section class="section" id="demo">
+      <div class="container">
+        <div class="demo-panel">
+          <div class="demo-copy">
+            <span class="eyebrow">Try the interactive demo</span>
+            <h2>See what finding an item actually feels like.</h2>
+            <p>This prototype is fully interactive. Register an object, start a simulated find and watch the proximity states change as you get closer.</p>
+            <ul class="demo-list">
+              <li><span data-icon="check"></span> Live proximity and signal-strength simulation</li>
+              <li><span data-icon="check"></span> Simulated tracker ring and flashing alert</li>
+              <li><span data-icon="check"></span> Voice guidance, captions and visual alerts</li>
+              <li><span data-icon="check"></span> Preferences that persist between visits</li>
+            </ul>
+            <div class="demo-actions">
+              <a class="btn" href="app.html#/find?id=o-keys">Find the keys live <span data-icon="arrow-right"></span></a>
+              <a class="btn btn--ghost" href="app.html#/onboarding">Start from scratch</a>
+            </div>
+          </div>
+          <div class="demo-stage">
+            <div class="phone" aria-label="Preview of the FindMate mobile app">
+              <span class="phone-notch"></span>
+              <div class="phone-header"><span>9:41</span><span>FindMate</span><span data-icon="signal"></span></div>
+              <div class="phone-card">
+                <div class="phone-item">
+                  <img src="assets/img/keys.png" alt="" />
+                  <div><strong>House Keys</strong><span>Hallway · 82% battery</span></div>
+                  <span class="badge badge--ok" style="margin-left: auto" id="demo-badge">Very Close</span>
+                </div>
+                <div class="radar-mini" aria-hidden="true">
+                  <span class="r r3"></span><span class="r r2"></span><span class="r r1"></span><span class="pulse"></span>
+                </div>
+                <div class="phone-status">
+                  <span><span data-icon="waves"></span> <span id="demo-distance">1.2 m away</span></span>
+                  <span class="badge" id="demo-state">Very Close</span>
+                </div>
+              </div>
+              <p style="font-size: 0.66rem; color: var(--muted); text-align: center; margin-top: 0.7rem">Simulated preview · no hardware connected</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" style="padding-top: 1rem">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Frequently asked questions</span>
+          <h2>A few things people ask before trying FindMate.</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Is this a real product I can buy? <span data-icon="chevron-down"></span></summary>
+            <div class="faq-body">FindMate is an academic Human–Computer Interaction demonstration prototype. The website, app, tracker readings and alerts are simulated. No purchase, account or physical device is required.</div>
+          </details>
+          <details class="faq-item">
+            <summary>How accurate is the indoor tracking? <span data-icon="chevron-down"></span></summary>
+            <div class="faq-body">FindMate gives approximate, room-level guidance based on Bluetooth signal strength — not centimetre-accurate positioning. The demo shows four states: far away, getting closer, very close and found. Walls and furniture can affect real-world readings.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Can I use FindMate without any sound? <span data-icon="chevron-down"></span></summary>
+            <div class="faq-body">Yes. Sound, voice guidance and tracker ringing are all optional and independent. Visual proximity indicators, captions, vibration and flashing alerts can replace every audio cue.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Does it work with a screen reader? <span data-icon="chevron-down"></span></summary>
+            <div class="faq-body">FindMate is built with semantic HTML, visible focus states and labelled controls. Voice guidance, spoken proximity updates and a high-contrast mode can be enabled in Accessibility settings.</div>
+          </details>
+          <details class="faq-item">
+            <summary>What happens if a tracker disconnects? <span data-icon="chevron-down"></span></summary>
+            <div class="faq-body">The object is marked as needing attention and shows its last-known room. You can reconnect the tracker from the Devices page, and the demo will log the event.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Can I change how FindMate looks? <span data-icon="chevron-down"></span></summary>
+            <div class="faq-body">Yes. Light, dark and system themes are available, alongside five accessible accent colours, adjustable text size, reduced motion and a simplified <em>Simple Mode</em>. Your choices are saved on this device.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section" id="get-started" style="padding-top: 0">
+      <div class="container">
+        <div class="cta-panel">
+          <span class="eyebrow">Ready when you are</span>
+          <h2>Give everything a place to be found.</h2>
+          <p>Set up your demo in under a minute. Choose your accessibility preferences, register a tracker and find your first object.</p>
+          <div class="cta-actions">
+            <a class="btn btn--light btn--lg" href="app.html#/onboarding" data-start-link>Get Started <span data-icon="arrow-right"></span></a>
+            <a class="btn btn--ghost btn--lg" href="app.html#/dashboard">Explore the dashboard</a>
+          </div>
+          <p class="cta-note">No account required · Data stays in your browser · Fully simulated</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="logo" href="index.html"><span class="logo-mark"><span data-icon="logo"></span></span> FindMate</a>
+          <p>Everyday essentials, always within reach. A concept smart-home tracking experience designed around accessibility, clarity and calm.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="#tracker">The tracker</a>
+          <a href="#technology">Technology</a>
+          <a href="#accessibility">Accessibility</a>
+          <a href="app.html#/items">My items</a>
+        </div>
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <a href="app.html#/dashboard">Dashboard</a>
+          <a href="app.html#/find">Find an item</a>
+          <a href="app.html#/activity">Activity history</a>
+          <a href="app.html#/settings">Settings</a>
+        </div>
+        <div class="footer-col">
+          <h4>Support</h4>
+          <a href="#faq">FAQ</a>
+          <a href="#" data-help>Help &amp; support</a>
+          <a href="#" data-privacy>Privacy</a>
+          <a href="#" data-story>Our story</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> FindMate · HCI group project demonstration</span>
+        <span class="sim"><span data-icon="info"></span> Simulated prototype — not real IoT hardware</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/landing.js"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-accent="teal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FindMate App</title>
+  <meta name="theme-color" content="#f8fafc" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s6.8-5.9 6.8-11.5a6.8 6.8 0 1 0-13.6 0C5.2 15.1 12 21 12 21z' fill='none' stroke='%23087f9b' stroke-width='2'/%3E%3Ccircle cx='12' cy='9.3' r='2.2' fill='%23087f9b'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem("findmate.v1") || "{}");
+        var p = s.prefs || {};
+        var theme = p.theme || "light";
+        var dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var h = document.documentElement;
+        h.dataset.theme = dark ? "dark" : "light";
+        h.dataset.accent = p.accent || "teal";
+        h.dataset.contrast = p.highContrast ? "high" : "normal";
+        h.dataset.motion = p.reduceMotion ? "reduce" : "full";
+        if (p.fontScale) h.style.fontSize = (16 * p.fontScale) / 100 + "px";
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/app.css" />
+</head>
+<body class="app-body">
+  <a class="skip-link" href="#view">Skip to main content</a>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="logo" href="index.html" aria-label="FindMate home">
+        <span class="logo-mark"><span data-icon="logo"></span></span> FindMate
+      </a>
+      <div class="sidebar-label">Workspace</div>
+      <nav class="nav-list" aria-label="Workspace">
+        <a class="nav-item" href="#/dashboard" data-route="dashboard"><span data-icon="home"></span> Dashboard</a>
+        <a class="nav-item" href="#/items" data-route="items"><span data-icon="box"></span> My Items</a>
+        <a class="nav-item" href="#/find" data-route="find"><span data-icon="radar"></span> Find an Item</a>
+        <a class="nav-item" href="#/devices" data-route="devices"><span data-icon="tracker"></span> Devices <span class="nav-count" id="device-alert-count" hidden></span></a>
+      </nav>
+      <div class="sidebar-label">Preferences</div>
+      <nav class="nav-list" aria-label="Preferences">
+        <a class="nav-item nav-optional" href="#/activity" data-route="activity"><span data-icon="history"></span> Activity</a>
+        <a class="nav-item nav-optional" href="#/accessibility" data-route="accessibility"><span data-icon="accessibility"></span> Accessibility</a>
+        <a class="nav-item" href="#/settings" data-route="settings"><span data-icon="settings"></span> Settings</a>
+      </nav>
+      <div class="sidebar-foot" id="sidebar-foot"></div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <a class="mobile-brand" href="#/dashboard" aria-label="FindMate dashboard"><span data-icon="logo"></span></a>
+        <div class="topbar-title">
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-sub">Your home, at a glance</p>
+        </div>
+        <div class="topbar-right">
+          <button class="topbar-search" data-search-open="" aria-label="Search your items">
+            <span data-icon="search"></span><span>Search your items</span><kbd>Ctrl K</kbd>
+          </button>
+          <button class="icon-btn" id="notif-btn" aria-label="Open notifications">
+            <span data-icon="bell"></span>
+            <span class="notif-dot" id="notif-dot" hidden></span>
+          </button>
+          <button class="icon-btn" data-theme-toggle aria-label="Switch theme"></button>
+          <a class="avatar" id="avatar-link" href="#/settings?tab=account" aria-label="Account settings">AM</a>
+        </div>
+      </header>
+      <main class="view" id="view" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <a href="#/dashboard" data-route="dashboard"><span data-icon="home"></span>Home</a>
+    <a href="#/items" data-route="items"><span data-icon="box"></span>Items</a>
+    <a href="#/find" data-route="find"><span data-icon="radar"></span>Find</a>
+    <a href="#/devices" data-route="devices"><span data-icon="tracker"></span>Devices</a>
+    <a href="#/settings" data-route="settings"><span data-icon="settings"></span>Settings</a>
+  </nav>
+
+  <div class="caption-bar" id="caption-bar" role="status" aria-live="polite"></div>
+  <div id="sr-status" class="sr-only" aria-live="polite"></div>
+  <noscript><p style="padding: 2rem; text-align: center">FindMate needs JavaScript enabled to run this interactive demonstration.</p></noscript>
+
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/views-a.js"></script>
+  <script src="assets/js/views-b.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
