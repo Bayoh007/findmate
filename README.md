@@ -21,6 +21,8 @@ An interactive Human–Computer Interaction (HCI) demonstration prototype. FindM
   - **Voice messages** (MediaRecorder → Whisper transcription) and spoken replies with language-matched voices. Silent or too-short clips are caught on-device with a retry hint instead of being sent to Whisper.
   - **Web search** toggle for fresh, cited answers from the internet.
   - Works **offline** in local mode: app commands ("where are my keys", "battery check", "open the map") and FindMate knowledge.
+- **Connection pill & guided tour** — a topbar pill probes the connection and flips to *Offline* (the app keeps working on-device); a spotlight guided tour walks every screen, with keyboard navigation (←/→/Esc) and a per-page step.
+- **Feedback** — “Share feedback” (sidebar and Settings → Help) opens a 1–5 rating plus thoughts and suggestions. Responses are saved to a local outbox you can review, export as JSON or delete from Settings → Help → *Your feedback*. Nothing leaves the browser.
 
 ## Running locally
 
@@ -45,7 +47,7 @@ The key **never leaves the server**: the browser talks only to `api/diva.php`, w
 
 ## Privacy
 
-- Items, devices, history, preferences, photos, avatars and DIVA chats live only in your browser's `localStorage`.
+- Items, devices, history, preferences, photos, avatars, DIVA chats and feedback responses live only in your browser's `localStorage`.
 - With the AI connected, only your message and a compact summary of your item list are sent (via your local server) to OpenAI.
 - **Settings → Account → Reset demo data** removes everything.
 

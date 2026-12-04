@@ -70,6 +70,7 @@
     camera: '<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/>',
     send: '<path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10l18-7z"/>',
     link: '<path d="M9.5 14.5 14.5 9.5"/><path d="M11 6.5 12.8 4.7a4 4 0 0 1 5.7 5.7L16.6 12.2"/><path d="M13 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7L7.4 11.8"/>',
+    download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4.5 20h15"/>',
     stopSquare: '<rect x="6" y="6" width="12" height="12" rx="2.4" fill="currentColor" stroke="none"/>'
   };
 
@@ -870,6 +871,10 @@
       const b = e.target.closest(".btn, .icon-btn, .switch input");
       if (b) sound.click();
     });
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-feedback-open]")) { e.preventDefault(); openFeedback(); }
+      else if (e.target.closest("[data-feedback-inbox]")) { e.preventDefault(); openFeedbackInbox(); }
+    });
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         if ($("[data-search-open]")) {
@@ -898,6 +903,191 @@
         window.speechSynthesis.onvoiceschanged = fillVoices;
       }
     });
+  }
+
+  /* ---------- feedback (Digital LEAP parity, local outbox) ---------- */
+  const FEEDBACK_KEY = "findmate.feedback.v1";
+  const RATING_WORDS = { 1: "Very poor", 2: "Poor", 3: "Fair", 4: "Good", 5: "Excellent" };
+  const PAGE_WORDS = {
+    dashboard: "Dashboard", items: "My Items", find: "Find an Item", map: "Home Map",
+    diva: "DIVA AI", devices: "Devices", activity: "Activity", accessibility: "Accessibility",
+    settings: "Settings", onboarding: "Setup", auth: "Sign in"
+  };
+  function feedbackAll() {
+    try {
+      const a = JSON.parse(localStorage.getItem(FEEDBACK_KEY) || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function feedbackSave(list) {
+    try { localStorage.setItem(FEEDBACK_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function feedbackAdd(entry) {
+    const list = feedbackAll();
+    list.unshift(entry);
+    feedbackSave(list);
+    return entry;
+  }
+  function feedbackRemove(id) { feedbackSave(feedbackAll().filter((f) => f.id !== id)); }
+  function feedbackClear() { feedbackSave([]); }
+  function feedbackRoute() {
+    return location.hash.replace(/^#\/?/, "").split("?")[0] || "dashboard";
+  }
+  function feedbackExport() {
+    const list = feedbackAll();
+    if (!list.length) return;
+    const blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "findmate-feedback.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast("Feedback exported", "success", "findmate-feedback.json is ready to share with the team.");
+  }
+
+  function openFeedback() {
+    const route = feedbackRoute();
+    const m = openModal(
+      `<div class="modal-head"><div>
+          <p class="feedback-eyebrow">${icon("chat")} Your voice</p>
+          <h2>How is FindMate working for you?</h2>
+          <p>Rate the design and tell us what to keep or change.</p>
+        </div>
+        <button class="icon-btn" data-close aria-label="Close feedback">${icon("close")}</button></div>
+      <form class="modal-body" id="feedback-form">
+        <div class="field">
+          <span class="field-label" id="feedback-rating-label">Your rating</span>
+          <div class="rating-scale" role="radiogroup" aria-labelledby="feedback-rating-label">
+            ${[1, 2, 3, 4, 5].map((v) => `<label class="rating-option">
+              <input type="radio" name="rating" value="${v}">
+              <span class="rating-num">${v}</span>
+              <span class="rating-word">${RATING_WORDS[v]}</span>
+            </label>`).join("")}
+          </div>
+        </div>
+        <div class="field">
+          <label for="feedback-thoughts">What are your thoughts?</label>
+          <textarea class="textarea" id="feedback-thoughts" name="thoughts" rows="3" maxlength="1000" placeholder="What works well? What feels slow or confusing?"></textarea>
+        </div>
+        <div class="field">
+          <label for="feedback-suggestions">What should we add or improve?</label>
+          <textarea class="textarea" id="feedback-suggestions" name="suggestions" rows="3" maxlength="1000" placeholder="One change that would make FindMate better for you."></textarea>
+        </div>
+        <p class="feedback-error" id="feedback-error" role="alert" hidden></p>
+        <p class="hint feedback-hint">${icon("lock")} Saved on this device only — FindMate is a demonstration. Export it from Settings to share with the team.</p>
+      </form>
+      <div class="modal-actions" id="feedback-actions">
+        <button class="btn btn--ghost" type="button" data-close>Not now</button>
+        <button class="btn" type="submit" form="feedback-form" id="feedback-send">${icon("send")} Send feedback</button>
+      </div>
+      <div class="feedback-done" id="feedback-done" hidden>
+        <div class="done-mark" aria-hidden="true">${icon("check")}</div>
+        <h3>Thank you for helping</h3>
+        <p>Your feedback is saved on this device. Review or export it any time from Settings → Help &amp; support.</p>
+        <div class="modal-actions"><button class="btn" type="button" data-close>Close</button></div>
+      </div>`
+    );
+    const form = $("#feedback-form", m.el);
+    const actions = $("#feedback-actions", m.el);
+    const done = $("#feedback-done", m.el);
+    const err = $("#feedback-error", m.el);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      err.hidden = true;
+      const picked = form.querySelector('input[name="rating"]:checked');
+      if (!picked) {
+        err.textContent = "Choose a rating from 1 to 5.";
+        err.hidden = false;
+        form.querySelector('input[name="rating"]').focus();
+        return;
+      }
+      feedbackAdd({
+        id: uid(),
+        rating: Number(picked.value),
+        thoughts: $("#feedback-thoughts", form).value.trim().slice(0, 1000),
+        suggestions: $("#feedback-suggestions", form).value.trim().slice(0, 1000),
+        page: route,
+        name: (state.user && state.user.name) || "Guest",
+        at: new Date().toISOString()
+      });
+      form.hidden = true;
+      actions.hidden = true;
+      done.hidden = false;
+      const closeBtn = done.querySelector("[data-close]");
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+      toast("Thank you. Your feedback has been recorded.", "success");
+      srStatus("Feedback saved on this device.");
+    });
+  }
+
+  function openFeedbackInbox() {
+    const m = openModal(
+      `<div class="modal-head"><div><h2>Your feedback</h2><p id="fb-count"></p></div>
+        <button class="icon-btn" data-close aria-label="Close">${icon("close")}</button></div>
+      <div class="modal-body feedback-inbox" id="fb-inbox"></div>
+      <div class="modal-actions">
+        <button class="btn btn--ghost" type="button" id="feedback-clear">${icon("trash")} Clear all</button>
+        <button class="btn btn--soft" type="button" id="feedback-export">${icon("download")} Export JSON</button>
+        <button class="btn" type="button" data-close>Done</button>
+      </div>`,
+      { wide: true }
+    );
+    const body = $("#fb-inbox", m.el);
+    const count = $("#fb-count", m.el);
+    const exportBtn = $("#feedback-export", m.el);
+    const clearBtn = $("#feedback-clear", m.el);
+    function entryHTML(f) {
+      const page = PAGE_WORDS[f.page] || f.page || "App";
+      return `<article class="feedback-entry">
+        <div class="feedback-entry-top">
+          <span class="feedback-rating" data-rating="${f.rating}">${f.rating}<small>/5</small></span>
+          <div class="feedback-entry-meta"><strong>${RATING_WORDS[f.rating] || "Rated"}</strong><span>${escapeHTML(page)} · ${timeAgo(f.at)}</span></div>
+          <button class="icon-btn feedback-del" data-del="${f.id}" aria-label="Delete this feedback">${icon("trash")}</button>
+        </div>
+        ${f.thoughts ? `<p class="feedback-text">${escapeHTML(f.thoughts)}</p>` : ""}
+        ${f.suggestions ? `<p class="feedback-text feedback-sugg">${icon("sparkle")}<span>${escapeHTML(f.suggestions)}</span></p>` : ""}
+      </article>`;
+    }
+    function paint() {
+      const list = feedbackAll();
+      count.textContent = `${list.length} response${list.length === 1 ? "" : "s"} saved on this device.`;
+      body.innerHTML = list.length
+        ? list.map(entryHTML).join("")
+        : `<div class="feedback-empty">${icon("chat")}<p>No feedback yet. Use “Share feedback” to tell the team how the design feels.</p></div>`;
+      exportBtn.hidden = !list.length;
+      clearBtn.hidden = !list.length;
+      $$("[data-del]", body).forEach((b) =>
+        b.addEventListener("click", async () => {
+          const ok = await confirmDialog({
+            title: "Delete this feedback?",
+            message: "This response will be removed from this device.",
+            confirmLabel: "Delete",
+            danger: true
+          });
+          if (!ok) return;
+          feedbackRemove(b.dataset.del);
+          toast("Feedback deleted", "info");
+          paint();
+        })
+      );
+    }
+    exportBtn.addEventListener("click", feedbackExport);
+    clearBtn.addEventListener("click", async () => {
+      const ok = await confirmDialog({
+        title: "Clear all feedback?",
+        message: "Every saved response on this device will be removed. Export first if you want to keep them.",
+        confirmLabel: "Clear all",
+        danger: true
+      });
+      if (!ok) return;
+      feedbackClear();
+      toast("Feedback cleared", "info");
+      paint();
+    });
+    paint();
   }
 
   window.FM = {
@@ -931,6 +1121,12 @@
     openModal,
     confirm: confirmDialog,
     openSearch,
+    feedback: {
+      open: openFeedback,
+      inbox: openFeedbackInbox,
+      all: feedbackAll,
+      export: feedbackExport
+    },
     hydrateIcons,
     wireCommon
   };

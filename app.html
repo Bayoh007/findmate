@@ -36,16 +36,16 @@
 
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="logo" href="index.html" aria-label="FindMate home">
+      <a class="logo" href="index.html" aria-label="FindMate home" data-tour="brand">
         <span class="logo-mark"><span data-icon="logo"></span></span> FindMate
       </a>
       <div class="sidebar-label">Workspace</div>
-      <nav class="nav-list" aria-label="Workspace">
+      <nav class="nav-list" aria-label="Workspace" data-tour="nav">
         <a class="nav-item" href="#/dashboard" data-route="dashboard"><span data-icon="home"></span> Dashboard</a>
         <a class="nav-item" href="#/items" data-route="items"><span data-icon="box"></span> My Items</a>
         <a class="nav-item" href="#/find" data-route="find"><span data-icon="radar"></span> Find an Item</a>
         <a class="nav-item" href="#/map" data-route="map"><span data-icon="map"></span> Home Map</a>
-        <a class="nav-item" href="#/diva" data-route="diva"><img class="nav-logo" src="assets/img/diva-mark-sm.png" alt="" /> DIVA AI</a>
+        <a class="nav-item" href="#/diva" data-route="diva" data-tour="diva"><img class="nav-logo" src="assets/img/diva-mark-sm.png" alt="" /> DIVA AI</a>
         <a class="nav-item" href="#/devices" data-route="devices"><span data-icon="tracker"></span> Devices <span class="nav-count" id="device-alert-count" hidden></span></a>
       </nav>
       <div class="sidebar-label">Preferences</div>
@@ -65,15 +65,21 @@
           <p id="page-sub">Your home, at a glance</p>
         </div>
         <div class="topbar-right">
-          <button class="topbar-search" data-search-open="" aria-label="Search your items">
+          <p class="net-pill" id="net-pill" data-net-status data-state="online" role="status" aria-live="polite" data-tour="net">
+            <span class="net-dot" aria-hidden="true"></span><span class="net-text">Online</span>
+          </p>
+          <button class="topbar-search" data-search-open="" data-tour="search" aria-label="Search your items">
             <span data-icon="search"></span><span>Search your items</span><kbd>Ctrl K</kbd>
           </button>
-          <button class="icon-btn" id="notif-btn" aria-label="Open notifications">
+          <button class="icon-btn" id="tour-btn" data-tour-start aria-label="Take a guided tour" title="Take a guided tour">
+            <span data-icon="help"></span>
+          </button>
+          <button class="icon-btn" id="notif-btn" data-tour="notifications" aria-label="Open notifications">
             <span data-icon="bell"></span>
             <span class="notif-dot" id="notif-dot" hidden></span>
           </button>
-          <button class="icon-btn" data-theme-toggle aria-label="Switch theme"></button>
-          <a class="avatar" id="avatar-link" href="#/settings?tab=account" aria-label="Account settings">AM</a>
+          <button class="icon-btn" data-theme-toggle data-tour="theme" aria-label="Switch theme"></button>
+          <a class="avatar" id="avatar-link" href="#/settings?tab=account" data-tour="profile" aria-label="Account settings">AM</a>
         </div>
       </header>
       <main class="view" id="view" tabindex="-1"></main>
@@ -98,6 +104,5 @@
   <script src="assets/js/views-c.js"></script>
   <script src="assets/js/diva.js"></script>
   <script src="assets/js/app.js"></script>
-  <script src="assets/js/assistant.js"></script>
 </body>
 </html>

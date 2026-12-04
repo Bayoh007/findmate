@@ -86,6 +86,7 @@
         <span class="sim-chip">${icon("info")} Simulation</span>
         <a class="btn btn--soft btn--sm" href="#/devices">Manage devices</a>
       </div>
+      <button class="sidebar-feedback" data-feedback-open>${icon("chat")} Share feedback</button>
       <button class="sidebar-signout" id="sidebar-signout">${icon("logout")} Sign out</button>`;
       FM.hydrateIcons(foot);
       $("#sidebar-signout", foot).addEventListener("click", async () => {
@@ -200,7 +201,212 @@
     }
   }
 
+  /* ---------- connection pill (DL parity) ---------- */
+  function initNetStatus() {
+    const pill = $("#net-pill");
+    if (!pill) return;
+    let reachable = true;
+    let probing = false;
+    function paint() {
+      const online = navigator.onLine && reachable;
+      pill.dataset.state = online ? "online" : "offline";
+      $(".net-text", pill).textContent = online ? "Online" : "Offline";
+      pill.setAttribute("aria-label", online
+        ? "Online and up to date."
+        : "Offline. FindMate keeps working on this device.");
+    }
+    function probe() {
+      if (probing || !navigator.onLine) return;
+      probing = true;
+      let settled = false;
+      const ctl = new AbortController();
+      function done(ok) {
+        if (settled) return;
+        settled = true;
+        probing = false;
+        clearTimeout(timer);
+        if (reachable !== ok) { reachable = ok; paint(); }
+      }
+      const timer = setTimeout(() => { ctl.abort(); done(false); }, 6000);
+      fetch(location.pathname, { method: "HEAD", cache: "no-store", signal: ctl.signal })
+        .then(() => done(true))
+        .catch(() => done(false));
+    }
+    window.addEventListener("online", () => { reachable = true; paint(); probe(); });
+    window.addEventListener("offline", () => { reachable = false; paint(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) probe(); });
+    setInterval(probe, 60000);
+    paint();
+    probe();
+  }
+
+  /* ---------- guided tour (DL parity) ---------- */
+  const TOUR_PAGES = {
+    dashboard: [".stat-grid", "Start with the numbers", "Each card is a shortcut into the record behind it. Attention alerts list exactly what needs fixing."],
+    items: [".items-grid", "Your registered items", "Photos, rooms and assigned trackers. Register an item with a real photo and it appears across the app."],
+    find: [".radar-stage", "The proximity radar", "Four honest states from Far Away to Found, with signal, sound and captions. All of it is simulated."],
+    map: [".map-plan", "Your home floor plan", "Every room with the last-detected dot for each item. Tap a dot to jump straight to its finder."],
+    diva: [".diva-shell", "Chat, voice and web", "Type or record in seven languages. DIVA detects the language, can search the internet, and drives the app for you."],
+    devices: [".device-tiles", "This device", "Storage, DIVA history and tracker health for the browser you are using right now."],
+    activity: [".activity-list", "Every find, recorded", "Search and filter the simulated history of finds and outcomes."],
+    accessibility: [".setting-group", "Support that combines", "Voice, captions, high contrast, large text and Simple Mode work together, not instead of each other."],
+    settings: [".settings-tabs", "Six settings tabs", "Appearance, sound, accessibility, devices, account and security — each with its own page."]
+  };
+
+  function initTour() {
+    const base = [
+      { target: '[data-tour="brand"]', title: "Welcome to FindMate", body: "A simulated smart-home tracker for keys, wallet, phone and bag. The logo always returns you to the landing page." },
+      { target: '[data-tour="nav"]', title: "Your workspace", body: "Dashboard, My Items, Find an Item, Home Map, DIVA and Devices live here. The badge counts trackers that need attention." },
+      { target: '[data-tour="search"]', title: "Search anything", body: "Press Ctrl K anywhere to jump straight to an item by name or category." },
+      { target: '[data-tour="notifications"]', title: "Alerts worth checking", body: "The bell collects low-battery and offline tracker alerts, each with a one-tap fix." },
+      { target: '[data-tour="net"]', title: "Online or offline", body: "This pill probes the connection. Offline, FindMate still works — items and history live on this device." },
+      { target: '[data-tour="theme"]', title: "Make it readable", body: "Light, dark or system, plus six designer skins. Every skin is contrast-tested on its own ground." },
+      { target: '[data-tour="diva"]', title: "Meet DIVA", body: "Ask in English, Krio, French, Spanish, Chinese, Portuguese or Arabic — by text or voice. She can open screens and start a find." },
+      { target: '[data-tour="profile"]', title: "Your account", body: "Photo, details, password policy and session controls live in Settings under Account and Security." }
+    ];
+    let layer = null, spot = null, bubble = null, index = 0, lastFocus = null, steps = [];
+
+    function targets() {
+      const list = [];
+      steps.forEach((step) => {
+        const node = document.querySelector(step.target);
+        if (!node) return;
+        const r = node.getBoundingClientRect();
+        if (r.width > 1 && r.height > 1 && r.right > 8 && r.left < window.innerWidth - 8) list.push({ step, node });
+      });
+      return list;
+    }
+    function build() {
+      layer = document.createElement("div");
+      layer.className = "tour-layer";
+      spot = document.createElement("div");
+      spot.className = "tour-spot";
+      bubble = document.createElement("div");
+      bubble.className = "tour-bubble";
+      bubble.setAttribute("role", "dialog");
+      bubble.setAttribute("aria-modal", "true");
+      bubble.setAttribute("aria-label", "Guided tour");
+      layer.appendChild(spot);
+      layer.appendChild(bubble);
+      document.body.appendChild(layer);
+      document.body.classList.add("tour-open");
+    }
+    function position(ensure) {
+      const list = targets();
+      if (!list.length) { finish(); return; }
+      if (index >= list.length) index = list.length - 1;
+      const item = list[index];
+      const pad = 8;
+      let rect = item.node.getBoundingClientRect();
+      if (ensure) {
+        const root = document.documentElement;
+        const prev = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
+        item.node.scrollIntoView({ block: "nearest", inline: "nearest" });
+        rect = item.node.getBoundingClientRect();
+        if (rect.top < 12 || rect.bottom > window.innerHeight - 12) {
+          const room = Math.max(12, (window.innerHeight - Math.min(rect.height, window.innerHeight - 24)) / 2);
+          window.scrollTo(0, Math.max(0, window.scrollY + rect.top - room));
+          rect = item.node.getBoundingClientRect();
+        }
+        root.style.scrollBehavior = prev;
+      }
+      const top = Math.max(6, rect.top - pad);
+      const left = Math.max(6, rect.left - pad);
+      const width = Math.max(24, Math.min(window.innerWidth - 12, rect.width + pad * 2));
+      const height = Math.max(24, Math.min(window.innerHeight - 12, rect.height + pad * 2));
+      spot.style.top = top + "px";
+      spot.style.left = left + "px";
+      spot.style.width = width + "px";
+      spot.style.height = height + "px";
+
+      bubble.innerHTML = "";
+      const progress = document.createElement("span");
+      progress.className = "tour-step";
+      progress.textContent = `Step ${index + 1} of ${list.length}`;
+      const heading = document.createElement("h3");
+      heading.textContent = item.step.title;
+      const copy = document.createElement("p");
+      copy.textContent = item.step.body;
+      const actions = document.createElement("div");
+      actions.className = "tour-actions";
+      const skip = document.createElement("button");
+      skip.type = "button";
+      skip.className = "btn btn--ghost btn--sm";
+      skip.textContent = "Skip tour";
+      skip.addEventListener("click", finish);
+      const right = document.createElement("div");
+      right.className = "tour-actions-right";
+      if (index > 0) {
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "btn btn--ghost btn--sm";
+        back.textContent = "Back";
+        back.addEventListener("click", () => { index--; position(true); });
+        right.appendChild(back);
+      }
+      const next = document.createElement("button");
+      next.type = "button";
+      next.className = "btn btn--sm";
+      next.textContent = index === list.length - 1 ? "Finish" : "Next";
+      next.addEventListener("click", () => {
+        if (index === list.length - 1) { finish(); return; }
+        index++;
+        position(true);
+      });
+      right.appendChild(next);
+      actions.appendChild(skip);
+      actions.appendChild(right);
+      bubble.appendChild(progress);
+      bubble.appendChild(heading);
+      bubble.appendChild(copy);
+      bubble.appendChild(actions);
+
+      let bubbleTop = top + height + 12;
+      if (bubbleTop + 260 > window.innerHeight) bubbleTop = Math.max(14, top - 260);
+      const bubbleLeft = Math.min(Math.max(14, left), window.innerWidth - Math.min(360, window.innerWidth - 28) - 14);
+      bubble.style.top = bubbleTop + "px";
+      bubble.style.left = bubbleLeft + "px";
+      next.focus({ preventScroll: true });
+    }
+    function start() {
+      const { route } = parseHash();
+      steps = base.slice();
+      const page = TOUR_PAGES[route];
+      if (page) steps.splice(1, 0, { target: "#view " + page[0], title: page[1], body: page[2] });
+      if (!targets().length) {
+        FM.toast("Nothing to point at yet", "info", "Open a section of the app, then take the tour.");
+        return;
+      }
+      lastFocus = document.activeElement;
+      index = 0;
+      if (!layer) build();
+      position(true);
+    }
+    function finish() {
+      document.body.classList.remove("tour-open");
+      if (layer && layer.parentNode) layer.parentNode.removeChild(layer);
+      layer = null; spot = null; bubble = null;
+      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    }
+    document.addEventListener("click", (e) => {
+      const trigger = e.target.closest("[data-tour-start]");
+      if (trigger) { e.preventDefault(); start(); }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (!layer) return;
+      const list = targets();
+      if (e.key === "Escape") finish();
+      if (e.key === "ArrowRight") { index = Math.min(list.length - 1, index + 1); position(true); }
+      if (e.key === "ArrowLeft") { index = Math.max(0, index - 1); position(true); }
+    });
+    window.addEventListener("resize", () => { if (layer) position(false); });
+    window.addEventListener("hashchange", () => { if (layer) finish(); });
+  }
+
   $("#notif-btn").addEventListener("click", openNotifications);
+  initNetStatus();
+  initTour();
 
   window.addEventListener("hashchange", render);
   FM.onChange(() => {
