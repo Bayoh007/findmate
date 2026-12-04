@@ -743,6 +743,7 @@
                 <div class="setting-body" style="display:grid;gap:.5rem">
                   <a class="link-card" href="#/accessibility"><span class="stat-icon">${icon("accessibility")}</span><div><strong>Accessibility centre</strong><span>Test and combine support options.</span></div>${icon("arrow-right")}</a>
                   <a class="link-card" href="#/onboarding"><span class="stat-icon">${icon("reset")}</span><div><strong>Replay setup</strong><span>Walk through onboarding again.</span></div>${icon("arrow-right")}</a>
+                  <button class="link-card" data-assistant-open style="text-align:left;font:inherit;cursor:pointer"><span class="stat-icon">${icon("sparkle")}</span><div><strong>Ask the assistant</strong><span>Find anything or jump to a screen.</span></div>${icon("arrow-right")}</button>
                   <button class="link-card" id="help-btn" style="text-align:left;font:inherit;cursor:pointer"><span class="stat-icon">${icon("help")}</span><div><strong>Help centre</strong><span>Answers about setup, trackers and privacy.</span></div>${icon("arrow-right")}</button>
                 </div>
               </section>
@@ -961,6 +962,7 @@
            <div class="link-card"><span class="stat-icon">${icon("tracker")}</span><div><strong>Setting up a tracker</strong><span>Open Devices → Add device to simulate pairing, then assign it from My Items.</span></div></div>
            <div class="link-card"><span class="stat-icon">${icon("radar")}</span><div><strong>Finding an object</strong><span>Open Find an Item, select an object and press Start Finding. Proximity is simulated in four states.</span></div></div>
            <div class="link-card"><span class="stat-icon">${icon("accessibility")}</span><div><strong>Accessibility</strong><span>Visit the Accessibility centre to combine voice, captions, visual alerts and Simple Mode.</span></div></div>
+           <button class="link-card" data-assistant-open data-close style="text-align:left;font:inherit;cursor:pointer;width:100%"><span class="stat-icon">${icon("sparkle")}</span><div><strong>Ask the assistant</strong><span>Describe what you need and it will answer or take you there.</span></div>${icon("arrow-right")}</button>
            <p class="hint">This is a student HCI prototype. Support requests are not monitored, but every feature in this help centre is interactive.</p>
            <div class="modal-actions"><button class="btn btn--ghost" data-close>Close</button><a class="btn" href="#/accessibility" data-close>Open accessibility ${icon("arrow-right")}</a></div>
          </div>`
