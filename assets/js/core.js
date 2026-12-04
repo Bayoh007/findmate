@@ -706,11 +706,11 @@
     const el = document.createElement("div");
     el.className = `toast toast--${type}`;
     el.setAttribute("role", "status");
-    el.innerHTML = `${icon(icons[type] || "info")}<div><strong>${escapeHTML(
-      title || (type === "success" ? "Done" : type === "error" ? "Something went wrong" : "FindMate")
-    )}</strong><span>${escapeHTML(message)}</span></div>`;
+    el.innerHTML = `${icon(icons[type] || "info")}<div><strong>${escapeHTML(message)}</strong>${
+      title ? `<span>${escapeHTML(title)}</span>` : ""
+    }</div>`;
     stack.appendChild(el);
-    srStatus(`${title || ""} ${message}`);
+    srStatus(title ? `${message}. ${title}` : message);
     if (state.prefs.vibration && navigator.vibrate && type !== "error") {
       navigator.vibrate(type === "success" ? 40 : 18);
     }

@@ -279,16 +279,17 @@ if ($action === 'transcribe') {
     $safeTmp = sys_get_temp_dir() . '/fm-diva-' . bin2hex(random_bytes(8)) . '.' . $ext;
     if (!move_uploaded_file($f['tmp_name'], $safeTmp)) respond(500, ['error' => 'Could not process the upload.']);
 
-    [$code, $json] = openai_request(
-        'https://api.openai.com/v1/audio/transcriptions',
-        [],
-        [
-            'file' => new CURLFile($safeTmp, $mime, 'voice.' . $ext),
-            'model' => $transcribeModel,
-            'response_format' => 'verbose_json',
-        ],
-        true
-    );
+    $fields = [
+        'file' => new CURLFile($safeTmp, $mime, 'voice.' . $ext),
+        'model' => $transcribeModel,
+        'response_format' => 'verbose_json',
+        'temperature' => 0,
+    ];
+    $hint = strtolower(trim((string)($_POST['language'] ?? '')));
+    $whisperLangs = ['en', 'fr', 'es', 'zh', 'pt', 'ar', 'de', 'it', 'ja', 'ko', 'ru', 'hi', 'tr', 'nl', 'pl', 'sw'];
+    if (in_array($hint, $whisperLangs, true)) $fields['language'] = $hint;
+
+    [$code, $json] = openai_request('https://api.openai.com/v1/audio/transcriptions', [], $fields, true);
     @unlink($safeTmp);
     if ($code !== 200) upstream_error($code, $json);
     respond(200, [

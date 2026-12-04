@@ -18,7 +18,7 @@ An interactive Human–Computer Interaction (HCI) demonstration prototype. FindM
 - **DIVA AI assistant** (`#/diva`):
   - Modern streaming chat interface with action buttons that drive the app.
   - **Multilingual**: English, Krio (Sierra Leone), French, Spanish, Chinese, Portuguese, Arabic — auto-detected for text and voice.
-  - **Voice messages** (MediaRecorder → Whisper transcription) and spoken replies with language-matched voices.
+  - **Voice messages** (MediaRecorder → Whisper transcription) and spoken replies with language-matched voices. Silent or too-short clips are caught on-device with a retry hint instead of being sent to Whisper.
   - **Web search** toggle for fresh, cited answers from the internet.
   - Works **offline** in local mode: app commands ("where are my keys", "battery check", "open the map") and FindMate knowledge.
 

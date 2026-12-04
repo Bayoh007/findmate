@@ -21,6 +21,9 @@
     { id: "ar", label: "العربية", bcp: "ar-SA" }
   ];
   const LANG_LABEL = { en: "English", krio: "Krio", fr: "Français", es: "Español", zh: "中文", pt: "Português", ar: "العربية" };
+  /* Krio is not a Whisper language, so it stays on auto-detect. */
+  const WHISPER_LANGS = ["en", "fr", "es", "zh", "pt", "ar", "de", "it", "ja", "ko", "ru", "hi", "tr", "nl", "pl", "sw"];
+  const SILENCE_GUESSES = ["you", "thank you", "thanks for watching", "thank you for watching", "please subscribe", "subtitles by the amara.org community"];
 
   function detectLang(text) {
     const t = " " + text.toLowerCase() + " ";
@@ -600,6 +603,30 @@
     function fmtSec(s) {
       return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
+    function noSpeech(detail) {
+      FM.toast("Didn't catch any speech", "warn", detail);
+      FM.srStatus("No speech detected in the recording");
+    }
+    /* Whisper invents words ("you", "thank you") for silent audio, so measure the clip first. */
+    async function audioStats(blob) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      let ctx = null;
+      try {
+        ctx = new Ctx();
+        const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+        let sum = 0, n = 0;
+        for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < data.length; i += 8) { sum += data[i] * data[i]; n++; }
+        }
+        return { rms: n ? Math.sqrt(sum / n) : 0, seconds: buf.duration };
+      } catch (e) {
+        return null;
+      } finally {
+        if (ctx) ctx.close().catch(() => {});
+      }
+    }
     function stopRecUI() {
       clearInterval(recTimer);
       recTimer = null;
@@ -623,7 +650,9 @@
         return;
       }
       try {
-        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
       } catch (e) {
         FM.toast("Microphone blocked", "warn", "Allow microphone access to send voice messages.");
         return;
@@ -637,7 +666,20 @@
         const blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm" });
         stopRecUI();
         recorder = null;
-        if (recCancelled || blob.size < 1200) return;
+        if (recCancelled) return;
+        if (blob.size < 1200) {
+          noSpeech("That recording was empty. Record for a second or two, then stop.");
+          return;
+        }
+        const stats = await audioStats(blob);
+        if (stats && stats.seconds < 0.8) {
+          noSpeech("Too short to understand. Speak a full sentence before you stop recording.");
+          return;
+        }
+        if (stats && stats.rms < 0.008) {
+          noSpeech("The microphone recorded silence. Check the input device in your system sound settings, then speak closer to the mic.");
+          return;
+        }
         await transcribe(blob);
       };
       recorder.start(250);
@@ -658,20 +700,27 @@
       try {
         const fd = new FormData();
         fd.append("audio", blob, "voice.webm");
+        const pref = langPref();
+        if (WHISPER_LANGS.includes(pref)) fd.append("language", pref);
         const res = await fetch(`${API}?action=transcribe`, { method: "POST", body: fd });
         const j = await res.json();
         typing.remove();
         if (!res.ok || j.error) throw new Error(j.error || "Transcription failed.");
-        if (!j.text) {
-          FM.toast("Didn't catch that", "warn", "Try speaking a little closer to the microphone.");
+        const heard = (j.text || "").trim();
+        if (!heard) {
+          noSpeech("Try speaking a little closer to the microphone.");
+          return;
+        }
+        if (SILENCE_GUESSES.includes(heard.toLowerCase().replace(/[.!?,]+$/, ""))) {
+          noSpeech("Only background noise came through. Check your microphone, then record a full sentence.");
           return;
         }
         let lang = (j.language || "").toLowerCase();
         const map = { english: "en", french: "fr", spanish: "es", chinese: "zh", portuguese: "pt", arabic: "ar" };
-        lang = map[lang] || (LANG_LABEL[lang] ? lang : detectLang(j.text));
-        FM.toast(`Heard you in ${LANG_LABEL[lang] || lang}`, "info", j.text.slice(0, 90));
+        lang = map[lang] || (LANG_LABEL[lang] ? lang : detectLang(heard));
+        FM.toast(`Heard you in ${LANG_LABEL[lang] || lang}`, "info", heard.slice(0, 90));
         setBusy(false);
-        await send(j.text, lang);
+        await send(heard, lang);
         return;
       } catch (err) {
         typing.remove();
